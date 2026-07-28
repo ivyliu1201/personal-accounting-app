@@ -1,86 +1,66 @@
-# Personal Accounting App
+# 個人記帳系統
 
-個人記帳 Web App，用來快速記錄收入與支出，並透過首頁摘要、今日明細、歷史查詢與現金流趨勢，查看自己的消費與收入狀況。
+快速記錄每一筆收入與支出，隨時掌握自己的收支、類別占比與現金流趨勢。
+
+[線上體驗](#線上體驗) · [功能概覽](#功能概覽) · [快速開始](#快速開始) · [系統架構](#系統架構) · [專案文件](#專案文件)
+
+## 線上體驗
+
+前往正式網站：[**開啟個人記帳系統**](https://personal-accounting-frontend.pages.dev/)
+
+系統使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
+
+## 截圖
 
 <p align="center">
-  <img src="./個人記帳的瀏覽圖.png" alt="個人記帳系統歷史查看頁面截圖">
+  <img src="./個人記帳的瀏覽圖.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
 </p>
 
-## 目前狀態
+歷史查看頁可檢視明細、類別圓餅圖與年度現金流趨勢。
 
-本專案目前以 V2 文件為準，主線架構為：
+## 功能概覽
 
-```text
-Vue 3 前端
-  -> Cloudflare Worker API
-  -> Supabase Postgres
-```
+### 快速記帳
 
-登入驗證使用 Firebase Authentication 的 Google 登入。前端取得 Firebase ID token 後，呼叫 `/api/...`，由 Worker 驗證 token 並以 Firebase uid 隔離使用者資料。
-
-## 功能
-
-- Google 登入與登出。
-- 依使用者隔離個人帳目。
 - 批次新增收入與支出。
-- 首頁查看本月類別摘要、甜甜圈圖與今日明細。
-- 歷史查看依日期區間查詢帳目。
-- 歷史查看支援類別分布與年度現金流趨勢。
-- 在歷史查看頁編輯與刪除單筆帳目。
-- 支援預設類別與新增自訂類別。
-- AI 快速新增：由 Worker 呼叫獨立 AI Category Service 解析文字，前端可在送出前修改類型、日期、金額、類別與備註。
-- AI feedback 保護：只有帳目成功新增後，才會把 AI 建議與使用者最後送出的結果寫入 `ai_quick_add_feedback`；新增失敗不會污染個人規則或後續訓練資料。
-- 前端 favicon 位於 `frontend/public/favicon.svg`。
+- AI 快速新增：以自然語句建立帳目，送出前可修改類型、日期、金額、類別與備註。
 
-## 技術棧
+### 首頁摘要
 
-| Layer | Tech |
-| --- | --- |
-| Frontend | Vue 3, Vite, TypeScript |
-| Auth | Firebase Authentication |
-| API | Cloudflare Workers |
-| Database | Supabase Postgres |
-| AI service | FastAPI + PyTorch category classifier |
-| Deploy | Cloudflare Pages, Cloudflare Workers |
+- 本月收支與類別占比。
+- 今日明細。
 
-前端部署採 Cloudflare Pages GitHub integration：push 到 GitHub `master` 後由 Cloudflare Pages 自動 build 與部署。Pages 專案設定請參考 [`docs/v2/09-deployment.md`](./docs/v2/09-deployment.md)。
+### 歷史分析
 
-## 專案結構
+- 依日期區間查詢帳目。
+- 類別分布圖表。
+- 年度現金流趨勢。
 
-```text
-frontend/   Vue 3 前端
-worker/     Cloudflare Worker API
-docs/v2/    目前版本產品、架構、API、測試與部署文件
-```
+### 帳目管理
 
-AI 分類服務目前位於獨立專案 `C:\ivy\code\ai-accounting-category-api`，不在本 repository 內。
+- 編輯與刪除單筆帳目。
+- 使用預設類別或建立自訂類別。
+- 以登入使用者身分隔離個人資料。
 
-## 本機開發
+## 快速開始
 
-詳細規則請看 [`docs/v2/07-development.md`](./docs/v2/07-development.md)。
+前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/v2/06-env.md`](./docs/v2/06-env.md) 與 [`docs/v2/07-development.md`](./docs/v2/07-development.md)。
 
-安裝前端依賴：
+安裝依賴：
 
 ```powershell
 cd frontend
 npm install
-```
-
-安裝 Worker 依賴：
-
-```powershell
-cd worker
+cd ../worker
 npm install
 ```
 
-啟動本機 Worker：
+啟動 Worker：
 
 ```powershell
 cd worker
 npm run dev:local
 ```
-
-`dev:local` 會載入專案根目錄 `.env`，供 Worker 取得 Firebase 與 Supabase 設定。
 
 啟動前端：
 
@@ -90,60 +70,61 @@ $env:VITE_API_PROXY_TARGET='http://localhost:8787'
 npm run dev -- --host localhost
 ```
 
-本機 dev 模式會走 `/api` proxy；即使 `.env` 內有正式環境的 `VITE_API_BASE_URL`，也不會在 dev 模式直接打部署 API。
+前端預設開啟於 `http://localhost:5173`；Firebase 本機登入應使用 `localhost`。
 
-開啟：
+## 系統架構
 
 ```text
-http://localhost:5173
+Browser
+  -> Vue 3 / Cloudflare Pages
+  -> Cloudflare Worker API
+       -> Supabase Postgres
+       -> AI Category Service（Worker 連接的獨立服務）
+
+Firebase Authentication
+  -> Google 登入後產生 Firebase ID token
+  -> Worker 驗證 token，並以 Firebase uid 隔離資料
 ```
 
-Firebase 本機登入請使用 `localhost`。
+AI 快速新增由 Worker 呼叫獨立的 AI Category Service 解析文字；帳目新增成功後，Worker 才會儲存使用者最後確認的結果作為 feedback，避免失敗操作影響後續個人規則。
+
+## 技術棧
+
+| 層級 | 技術 |
+| --- | --- |
+| 前端 | Vue 3、Vite、TypeScript、Cloudflare Pages |
+| 驗證 | Firebase Authentication（Google 登入） |
+| API | Cloudflare Workers |
+| 資料庫 | Supabase Postgres |
+| AI 服務 | FastAPI、PyTorch 類別分類器 |
+
+## 專案結構
+
+```text
+frontend/   Vue 3 前端應用
+worker/     Cloudflare Worker API
+docs/v2/    目前版本的產品、架構、API、測試與部署文件
+```
+
+AI 分類服務位於獨立專案，不在本 repository 內。
 
 ## 測試
-
-前端 build：
 
 ```powershell
 cd frontend
 npm run build
-```
-
-前端日期格式測試：
-
-```powershell
-cd frontend
 npm run test:date-format
-```
 
-Worker type check：
-
-```powershell
-cd worker
+cd ../worker
 npm run typecheck
-```
-
-Worker 測試：
-
-```powershell
-cd worker
 npm test
 ```
 
-部署前若有更新 AI 訓練資料，需在 AI API 專案執行：
+完整測試策略與 smoke test 說明請參考 [`docs/v2/08-testing.md`](./docs/v2/08-testing.md)。
 
-```powershell
-python train.py
-python evaluate.py
-```
+## 專案文件
 
-完整測試策略請看 [`docs/v2/08-testing.md`](./docs/v2/08-testing.md)。
-
-## 文件
-
-V2 文件是目前專案的主要依據：
-
-- [`docs/v2/00-current-status.md`](./docs/v2/00-current-status.md)：目前系統狀態入口。
+- [`docs/v2/00-current-status.md`](./docs/v2/00-current-status.md)：目前系統狀態。
 - [`docs/v2/01-product-spec.md`](./docs/v2/01-product-spec.md)：產品規格。
 - [`docs/v2/02-wireframe.md`](./docs/v2/02-wireframe.md)：版面輔助。
 - [`docs/v2/03-architecture.md`](./docs/v2/03-architecture.md)：系統架構。
@@ -155,6 +136,6 @@ V2 文件是目前專案的主要依據：
 - [`docs/v2/09-deployment.md`](./docs/v2/09-deployment.md)：部署。
 - [`docs/v2/AGENTS.md`](./docs/v2/AGENTS.md)：AI 協作規則。
 
-## 範圍
+## MVP 範圍
 
-目前目標是個人記帳 MVP。預算管理、週期性帳目、匯入匯出、多幣別、共享帳本、OCR、AI 分析、通知與手機 App 等功能不在目前範圍內。
+目前聚焦個人記帳 MVP。預算管理、週期性帳目、匯入匯出、多幣別、共享帳本、OCR、AI 分析、通知與手機 App 均不在目前範圍內；AI 快速新增僅用於協助建立帳目，並非 AI 分析建議。
