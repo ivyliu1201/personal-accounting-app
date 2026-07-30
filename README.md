@@ -1,14 +1,23 @@
+<div align="center">
+
 # 個人記帳系統
 
-快速記錄每一筆收入與支出，隨時掌握自己的收支、類別占比與現金流趨勢。
+**快速記錄每一筆收入與支出，隨時掌握自己的收支、類別占比與現金流趨勢。**
 
 [線上體驗](#線上體驗) · [功能概覽](#功能概覽) · [快速開始](#快速開始) · [系統架構](#系統架構) · [專案文件](#專案文件)
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open-2ea44f?logo=cloudflare&logoColor=white)](https://personal-accounting-frontend.pages.dev/)
+![Vue.js 3](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-Frontend_%2B_Worker-3178C6?logo=typescript&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages_%2B_Workers-F38020?logo=cloudflare&logoColor=white)
+![Firebase Authentication](https://img.shields.io/badge/Firebase-Authentication-FFCA28?logo=firebase&logoColor=black)
+![Supabase Postgres](https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase&logoColor=white)
+
+</div>
+
 ## 線上體驗
 
-前往正式網站：[**開啟個人記帳系統**](https://personal-accounting-frontend.pages.dev/)
-
-系統使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
+[正式網站](https://personal-accounting-frontend.pages.dev/) 使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
 
 ## 截圖
 
