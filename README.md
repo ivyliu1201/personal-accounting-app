@@ -53,7 +53,7 @@
 
 ## 快速開始
 
-前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/v2/06-env.md`](./docs/v2/06-env.md) 與 [`docs/v2/07-development.md`](./docs/v2/07-development.md)。
+前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/06-env.md`](./docs/06-env.md) 與 [`docs/07-development.md`](./docs/07-development.md)。
 
 安裝依賴：
 
@@ -112,7 +112,8 @@ AI 快速新增由 Worker 呼叫獨立的 AI Category Service 解析文字；帳
 ```text
 frontend/   Vue 3 前端應用
 worker/     Cloudflare Worker API
-docs/v2/    目前版本的產品、架構、API、測試與部署文件
+scripts/    本機啟動與檢查腳本
+docs/       產品、架構、API、測試與部署文件
 ```
 
 AI 分類服務位於獨立專案，不在本 repository 內。
@@ -129,21 +130,21 @@ npm run typecheck
 npm test
 ```
 
-完整測試策略與 smoke test 說明請參考 [`docs/v2/08-testing.md`](./docs/v2/08-testing.md)。
+完整測試策略與 smoke test 說明請參考 [`docs/08-testing.md`](./docs/08-testing.md)。
 
 ## 專案文件
 
-- [`docs/v2/00-current-status.md`](./docs/v2/00-current-status.md)：目前系統狀態。
-- [`docs/v2/01-product-spec.md`](./docs/v2/01-product-spec.md)：產品規格。
-- [`docs/v2/02-wireframe.md`](./docs/v2/02-wireframe.md)：版面輔助。
-- [`docs/v2/03-architecture.md`](./docs/v2/03-architecture.md)：系統架構。
-- [`docs/v2/04-api.md`](./docs/v2/04-api.md)：API 契約。
-- [`docs/v2/05-database.md`](./docs/v2/05-database.md)：資料庫規則。
-- [`docs/v2/06-env.md`](./docs/v2/06-env.md)：環境變數。
-- [`docs/v2/07-development.md`](./docs/v2/07-development.md)：本機開發。
-- [`docs/v2/08-testing.md`](./docs/v2/08-testing.md)：測試策略。
-- [`docs/v2/09-deployment.md`](./docs/v2/09-deployment.md)：部署。
-- [`docs/v2/AGENTS.md`](./docs/v2/AGENTS.md)：AI 協作規則。
+- [`docs/00-current-status.md`](./docs/00-current-status.md)：目前系統狀態。
+- [`docs/01-product-spec.md`](./docs/01-product-spec.md)：產品規格。
+- [`docs/02-wireframe.md`](./docs/02-wireframe.md)：版面輔助。
+- [`docs/03-architecture.md`](./docs/03-architecture.md)：系統架構。
+- [`docs/04-api.md`](./docs/04-api.md)：API 契約。
+- [`docs/05-database.md`](./docs/05-database.md)：資料庫規則。
+- [`docs/06-env.md`](./docs/06-env.md)：環境變數。
+- [`docs/07-development.md`](./docs/07-development.md)：本機開發。
+- [`docs/08-testing.md`](./docs/08-testing.md)：測試策略。
+- [`docs/09-deployment.md`](./docs/09-deployment.md)：部署。
+- [`AGENTS.md`](./AGENTS.md)：AI 協作規則。
 
 ## MVP 範圍
 
