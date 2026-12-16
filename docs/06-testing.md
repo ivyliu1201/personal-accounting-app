@@ -1,6 +1,6 @@
 # 測試
 
-以下各段 npm 指令皆從專案根目錄執行，先依[本機開發](05-development.md#4-安裝依賴)安裝依賴。
+以下各段指令皆從專案根目錄執行，先依[本機開發](05-development.md#4-安裝依賴)安裝依賴。
 
 ## 1. 前端檢查
 
@@ -46,7 +46,17 @@ cd worker
 npm run smoke:local
 ```
 
-## 3. 人工驗證
+## 3. 分類服務檢查
+
+```powershell
+cd classifier
+python -m unittest test_train.py
+python evaluate.py
+```
+
+[test_train.py](../classifier/test_train.py) 驗證訓練資料欄位與類型檢查、特徵與 embedding 建立、預測與信心門檻、回饋與本機偏好規則、評估統計，以及 `/parse` 的拆句、金額與中文欄位。`evaluate.py` 的部署條件見[訓練與評估](08-classifier.md#5-訓練與評估)。
+
+## 4. 人工驗證
 
 - 未登入首頁版型與受保護操作提示。
 - Google 登入。
