@@ -2,10 +2,15 @@ import argparse
 import csv
 from collections import defaultdict
 
-from train import combine_label
+from sklearn.metrics import f1_score
+
+from model import DEFAULT_MODEL_PATH, combine_label
+from predictor import load_predictor
 
 
 DEFAULT_EVALUATION_DATA_PATH = "evaluation_data.csv"
+MIN_ACCURACY = 0.85
+MAX_CONFIDENT_ERROR_RATE = 0.01
 
 
 def load_evaluation_data(csv_path):
@@ -36,18 +41,18 @@ def load_evaluation_data(csv_path):
     return rows
 
 
-def predict_cases(cases):
-    import main
-
-    return [
-        main.predict_transaction(main.PredictRequest(text=case["text"]))
-        for case in cases
-    ]
+def predict_cases(cases, model_path=DEFAULT_MODEL_PATH):
+    predictor = load_predictor(model_path)
+    return [predictor.predict(case["text"]) for case in cases]
 
 
 def summarize_results(cases, predictions):
     total = len(cases)
-    correct = 0
+    if not total or total != len(predictions):
+        raise ValueError("期望與預測必須非空且筆數相同")
+
+    expected_labels = []
+    predicted_labels = []
     errors = []
     low_confidence = []
     by_category = defaultdict(lambda: {"total": 0, "correct": 0})
@@ -55,12 +60,12 @@ def summarize_results(cases, predictions):
     for case, prediction in zip(cases, predictions):
         expected_label = combine_label(case["expected_type"], case["expected_category"])
         predicted_label = prediction.get("label") or combine_label(prediction["type"], prediction["category"])
-        matched = expected_label == predicted_label
+        expected_labels.append(expected_label)
+        predicted_labels.append(predicted_label)
 
         by_category[expected_label]["total"] += 1
 
-        if matched:
-            correct += 1
+        if expected_label == predicted_label:
             by_category[expected_label]["correct"] += 1
         else:
             errors.append({
@@ -79,27 +84,40 @@ def summarize_results(cases, predictions):
                 "confidence": prediction["confidence"],
             })
 
+    correct = total - len(errors)
+    confident_errors = sum(not error["needs_review"] for error in errors)
     return {
         "total": total,
         "correct": correct,
-        "accuracy": round(correct / total, 4) if total else 0,
+        "accuracy": correct / total,
+        "macro_f1": f1_score(expected_labels, predicted_labels, average="macro"),
+        "review_rate": len(low_confidence) / total,
+        "confident_error_rate": confident_errors / total,
         "errors": errors,
         "low_confidence": low_confidence,
         "by_category": dict(by_category),
     }
 
 
+def passes_gate(summary):
+    return (
+        summary["accuracy"] >= MIN_ACCURACY
+        and summary["confident_error_rate"] <= MAX_CONFIDENT_ERROR_RATE
+    )
+
+
 def print_summary(summary):
     print(f"total={summary['total']}")
     print(f"correct={summary['correct']}")
-    print(f"accuracy={summary['accuracy']:.4f}")
+    for metric in ("accuracy", "macro_f1", "review_rate", "confident_error_rate"):
+        print(f"{metric}={summary[metric]:.4f}")
     print(f"errors={len(summary['errors'])}")
     print(f"low_confidence={len(summary['low_confidence'])}")
 
     print("\nby_category:")
     for label in sorted(summary["by_category"]):
         item = summary["by_category"][label]
-        category_accuracy = item["correct"] / item["total"] if item["total"] else 0
+        category_accuracy = item["correct"] / item["total"]
         print(f"  {label}: {item['correct']}/{item['total']} ({category_accuracy:.4f})")
 
     if summary["errors"]:
@@ -120,9 +138,9 @@ def print_summary(summary):
             )
 
 
-def evaluate(csv_path=DEFAULT_EVALUATION_DATA_PATH):
+def evaluate(csv_path=DEFAULT_EVALUATION_DATA_PATH, model_path=DEFAULT_MODEL_PATH):
     cases = load_evaluation_data(csv_path)
-    predictions = predict_cases(cases)
+    predictions = predict_cases(cases, model_path)
     summary = summarize_results(cases, predictions)
     print_summary(summary)
     return summary
@@ -131,9 +149,12 @@ def evaluate(csv_path=DEFAULT_EVALUATION_DATA_PATH):
 def parse_args():
     parser = argparse.ArgumentParser(description="Evaluate transaction classifier quality.")
     parser.add_argument("--data", default=DEFAULT_EVALUATION_DATA_PATH, help="驗收資料 CSV 路徑")
+    parser.add_argument("--model", default=DEFAULT_MODEL_PATH, help="模型檔路徑")
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    evaluate(args.data)
+    passed = passes_gate(evaluate(args.data, args.model))
+    print("gate=PASS" if passed else "gate=FAIL")
+    raise SystemExit(0 if passed else 1)
