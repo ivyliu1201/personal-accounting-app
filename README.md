@@ -86,14 +86,14 @@ Browser
   -> Vue 3 / Cloudflare Pages
   -> Cloudflare Worker API
        -> Supabase Postgres
-       -> AI Category Service（Worker 連接的獨立服務）
+       -> AI 分類服務（classifier/，Cloud Run）
 
 Firebase Authentication
   -> Google 登入後產生 Firebase ID token
   -> Worker 驗證 token，並以 Firebase uid 隔離資料
 ```
 
-AI 快速新增由 Worker 呼叫獨立的 AI Category Service 解析文字；帳目新增成功後，Worker 才會儲存使用者最後確認的結果作為 feedback，避免失敗操作影響後續個人規則。
+AI 快速新增由 Worker 呼叫 AI 分類服務解析文字；帳目新增成功後，Worker 才會儲存使用者最後確認的結果作為 feedback，避免失敗操作影響後續個人規則。
 
 ## 技術棧
 
@@ -110,11 +110,10 @@ AI 快速新增由 Worker 呼叫獨立的 AI Category Service 解析文字；帳
 ```text
 frontend/   Vue 3 前端應用
 worker/     Cloudflare Worker API
+classifier/ AI 分類服務（FastAPI、PyTorch）
 scripts/    本機啟動與檢查腳本
 docs/       產品、架構、API、測試與部署文件
 ```
-
-AI 分類服務位於獨立專案，不在本 repository 內。
 
 ## 測試
 
@@ -126,6 +125,9 @@ npm run test:date-format
 cd ../worker
 npm run typecheck
 npm test
+
+cd ../classifier
+python -m unittest test_train.py
 ```
 
 完整測試策略與 smoke test 說明請參考 [`docs/06-testing.md`](./docs/06-testing.md)。
@@ -139,6 +141,7 @@ npm test
 - [`docs/05-development.md`](./docs/05-development.md)：本機開發與環境變數。
 - [`docs/06-testing.md`](./docs/06-testing.md)：測試。
 - [`docs/07-deployment.md`](./docs/07-deployment.md)：部署。
+- [`docs/08-classifier.md`](./docs/08-classifier.md)：AI 分類服務的模型、訓練、評估與部署。
 - [`AGENTS.md`](./AGENTS.md)：AI 協作規則。
 
 ## MVP 範圍

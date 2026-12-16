@@ -7,7 +7,7 @@
   -> Vue 3 前端（Cloudflare Pages）
   -> /api/...（Cloudflare Worker）
        -> Supabase Postgres
-       -> AI Category Service（Cloud Run）
+       -> AI 分類服務（classifier/，Cloud Run）
 ```
 
 [Vue 前端](../frontend/src/App.vue)負責表單驗證、預覽、明細與圖表。使用者以 Google 登入後，前端透過 Firebase Web SDK 取得 ID token，依 [API 通用規則](03-api.md#1-通用規則)送出請求。
@@ -49,7 +49,7 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ### AI 分類服務介面
 
-分類服務是獨立的 FastAPI 服務，以 PyTorch 分類器將自然語句拆成帳目並給出模型類別，不存取資料庫，也不處理使用者類別。Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
+[分類服務](08-classifier.md)是 `classifier/` 中的 FastAPI 服務，以 PyTorch 分類器將自然語句拆成帳目並給出模型類別，不存取資料庫，也不處理使用者類別。Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
 
 | 回應欄位 | 內容 |
 | --- | --- |
@@ -61,4 +61,4 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 - 逾時、網路錯誤或 HTTP 5xx 時，最多共嘗試 2 次。第二次仍遇到上述錯誤時，Worker 回傳 `503`。
 - 分類服務回傳 4xx 時不重試，Worker 回傳 `500`。
 
-模型的本機手動訓練、評估與服務部署由獨立的分類服務專案管理。
+模型、訓練、評估與部署見[AI 分類服務](08-classifier.md)。

@@ -5,7 +5,7 @@
 - 安裝 Node.js 與 npm。Worker 專案已包含 Wrangler。
 - 準備 Firebase 專案並啟用 Google 登入，依[資料表與權限設定](04-database.md#7-資料表與權限設定)初始化 Supabase 專案。
 - 依根目錄 [`.env.example`](../.env.example) 建立 `.env`，填入下列設定。請勿提交真實密鑰。
-- 快速新增另需 AI Category Service。
+- 快速新增另需在本機啟動 [AI 分類服務](08-classifier.md#6-本機啟動)，需要 Python 3.13。
 
 ## 2. 前端變數
 

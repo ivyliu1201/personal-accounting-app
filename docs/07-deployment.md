@@ -27,7 +27,7 @@ npm run deploy
 
 ## 4. AI 分類服務部署
 
-部署方式見獨立的分類服務專案。部署後將服務 URL 設為 Worker 的 `AI_CATEGORY_SERVICE_URL`。正式 Worker 不可指向 `localhost` 或 `127.0.0.1`。
+部署方式見[AI 分類服務部署](08-classifier.md#7-部署)。部署後將服務 URL 設為 Worker 的 `AI_CATEGORY_SERVICE_URL`。正式 Worker 不可指向 `localhost` 或 `127.0.0.1`。
 
 ## 5. 前端部署
 
@@ -58,5 +58,5 @@ Worker 的 `APP_CORS_ALLOWED_ORIGINS` 必須包含 Cloudflare Pages 前端來源
 - 確認 `/api/auth/me` 成功。
 - 確認今日明細可載入。
 - 若使用測試帳號，建立一筆小額測試帳目。
-- 測試快速新增解析，修改 AI 分類後送出，再依[人工驗證清單](06-testing.md#3-人工驗證)確認個人修正生效。
+- 測試快速新增解析，修改 AI 分類後送出，再依[人工驗證清單](06-testing.md#4-人工驗證)確認個人修正生效。
 - 確認首頁與歷史查看可更新。

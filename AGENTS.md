@@ -6,13 +6,14 @@
 
 - `frontend/` 提供 Vue 3 頁面、表單、圖表與 Firebase 登入。
 - `worker/` 提供 Cloudflare Worker API，`worker/migrations/` 存放資料表、索引與權限的 SQL。
+- `classifier/` 提供 AI 分類服務（FastAPI、PyTorch），負責拆句與類別預測。
 - `scripts/` 提供本機啟動與服務檢查腳本。
 - `docs/` 收錄產品規格、技術契約與操作說明。
 
 ## 核心資料流
 
 - 瀏覽器 → Vue 3（Cloudflare Pages）→ `/api/...` → Cloudflare Worker → Supabase Postgres。
-- 快速新增 → Worker 呼叫外部 AI Category Service → 使用者確認預覽 → Worker 寫入帳目後記錄回饋。
+- 快速新增 → Worker 呼叫 AI 分類服務（Cloud Run） → 使用者確認預覽 → Worker 寫入帳目後記錄回饋。
 - Google 登入 → 前端以 `Authorization: Bearer <Firebase ID token>` 標頭傳送憑證 → Worker 驗證後以 Firebase uid 作為 `user_id` 隔離資料。
 
 ## 指令
@@ -23,6 +24,7 @@
 | --- | --- | --- | --- | --- |
 | `frontend/` | `npm ci` | `npm run dev -- --host localhost` | `npm run build`、`npm run test:date-format` | Cloudflare Pages 自動部署 |
 | `worker/` | `npm ci` | `npm run dev:local` | `npm run typecheck`、`npm test` | `npm run deploy` |
+| `classifier/` | `pip install -r requirements.txt` | `uvicorn main:app --reload` | `python -m unittest test_train.py`、`python evaluate.py` | `gcloud run deploy` |
 
 ## 規則
 
@@ -37,7 +39,7 @@
 
 ## 文件索引
 
-專案文件位於 `docs/`，依主題分為七份。
+專案文件位於 `docs/`，依主題分為八份。
 
 - [01-product-spec.md](docs/01-product-spec.md) 操作流程、驗證規則與響應式版面。
 - [02-architecture.md](docs/02-architecture.md) 元件職責、快速新增流程與 AI 分類服務介面。
@@ -46,3 +48,4 @@
 - [05-development.md](docs/05-development.md) 環境設定、安裝、啟動與代理設定。
 - [06-testing.md](docs/06-testing.md) 自動化測試涵蓋範圍與人工驗證。
 - [07-deployment.md](docs/07-deployment.md) 部署設定與上線檢查。
+- [08-classifier.md](docs/08-classifier.md) AI 分類服務的模型、API、訓練資料、評估與部署。
