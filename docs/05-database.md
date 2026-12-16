@@ -10,44 +10,34 @@ Supabase Postgres 包含三張主要資料表。
 
 ## 2. `categories`
 
-用途：儲存預設與自訂類別名稱。
+此表儲存預設與自訂類別。只有 `user_id` 可為 `null`。
 
-欄位：
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| `id` | `uuid` | 主鍵。 |
+| `user_id` | `varchar(128)` | 共用預設類別為 `null`，自訂類別為擁有者的 Firebase uid。 |
+| `type` | `varchar(16)` | 限 `INCOME` 或 `EXPENSE`。 |
+| `name` | `varchar(64)` | 類別顯示名稱。 |
+| `default_category` | `boolean` | 預設類別為 `true`，自訂類別為 `false`。 |
+| `created_at` | `timestamp with time zone` | 建立時間。 |
 
-- `id`：主鍵。
-- `user_id`：擁有者使用者 ID。`null` 代表共用預設類別。
-- `type`：`INCOME` 或 `EXPENSE`。
-- `name`：類別顯示名稱。
-- `default_category`：是否為預設類別。
-- `created_at`：建立時間。
-
-規則：
-
-- 預設類別使用 `user_id = null`。
-- 自訂類別使用目前 Firebase uid 作為 `user_id`。
-- 同一使用者的自訂類別以 `user_id`、`type`、`name` 組合限制唯一性。
-- 收入與支出可使用相同類別名稱，因為兩者類型不同。
+自訂類別的 `user_id`、`type`、`name` 組合必須唯一。同一使用者的收入與支出類別可同名。
 
 ## 3. `accounting_transactions`
 
-用途：儲存使用者帳目。
+此表儲存使用者帳目。只有 `note` 可為 `null`。
 
-欄位：
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| `id` | `uuid` | 主鍵。 |
+| `user_id` | `varchar(128)` | 擁有者的 Firebase uid。 |
+| `type` | `varchar(16)` | 限 `INCOME` 或 `EXPENSE`。 |
+| `transaction_date` | `date` | 使用者輸入的帳目日期。 |
+| `amount` | `numeric(19, 2)` | 金額必須大於 0。 |
+| `category_id` | `uuid` | 外鍵，參照 `categories.id`。 |
+| `note` | `varchar(255)` | 選填備註。 |
+| `created_at` | `timestamp with time zone` | 系統產生的建立時間。 |
 
-- `id`：主鍵。
-- `user_id`：擁有者的 Firebase uid。
-- `type`：`INCOME` 或 `EXPENSE`。
-- `transaction_date`：使用者輸入的帳目日期。
-- `amount`：正數金額。
-- `category_id`：參照 `categories.id`。
-- `note`：選填備註。
-- `created_at`：系統產生的建立時間。
-
-規則：
-
-- `amount` 必須大於 0。
-- 每筆帳目屬於一位使用者。
-- 查詢必須包含目前使用者範圍。
 - 首頁今日明細以 `transaction_date` 篩選今天資料，並依類別名稱排序；同類別內依 `created_at desc` 排序。
 - 歷史查看列表依 `transaction_date desc`，再依 `created_at desc` 排序。
 
@@ -59,7 +49,7 @@ Supabase Postgres 包含三張主要資料表。
 
 - `id`：主鍵。
 - `user_id`：擁有者的 Firebase uid。
-- `transaction_id`：對應成功建立的帳目 ID。
+- `transaction_id` 為 `uuid` 外鍵，參照 `accounting_transactions.id`。
 - `quick_add_session_id`：同一次快速新增流程的 session ID。
 - `quick_add_input_text`：使用者原始快速新增輸入文字。
 - `feedback_type`：`accepted`、`corrected` 或 `missed_by_ai`。
@@ -108,9 +98,9 @@ grant select, insert, update, delete
 
 ## 6. 資料隔離
 
-系統透過 `user_id` 隔離使用者資料。
+`categories` 與 `accounting_transactions` 均啟用並強制執行資料列層級安全性（RLS）。兩張表均未設定 policy，因此 `anon` 與 `authenticated` 無法讀寫資料。
 
-Worker API 邏輯必須一律：
+Worker 使用 Supabase 的 `service_role` 存取資料。這個角色具備 `BYPASSRLS` 屬性，可略過 RLS，因此 Worker 必須透過 `user_id` 隔離使用者資料。
 
 - 從已驗證 token 取得 Firebase uid。
 - 使用 `user_id = current user id` 查詢帳目。
@@ -121,9 +111,9 @@ Worker API 邏輯必須一律：
 
 | SQL 檔案 | 用途 |
 | --- | --- |
-| [0001](../worker/migrations/0001_create_accounting_schema.sql) | 建立類別、帳目、索引與預設類別。 |
+| [0001](../worker/migrations/0001_create_accounting_schema.sql) | 建立類別與帳目資料表、索引、預設類別、RLS 與 `service_role` 權限。 |
 | [0002](../worker/migrations/0002_create_ai_feedback_schema.sql) | 建立快速新增回饋表及索引。 |
 | [0003](../worker/migrations/0003_grant_ai_feedback_privileges.sql) | 授予 `service_role` 回饋表存取權限。 |
 | [0004](../worker/migrations/0004_cascade_ai_feedback_transaction_delete.sql) | 設定刪除帳目時連帶刪除對應回饋的外鍵。 |
 
-**建庫限制**　`0001` 的 `accounting_transactions.id` 為 `text`，`0002` 的 `ai_quick_add_feedback.transaction_id` 為 `uuid`，兩者無法直接建立外鍵。另須核對 `categories.default_category`，`0001` 定義為整數，Worker 建立自訂類別時送出布林值 `false`。僅依序執行這些檔案無法完成空白資料庫初始化。
+在空白 Supabase 專案依序於 SQL Editor 執行 `0001`–`0004` 即可建立完整 schema。
