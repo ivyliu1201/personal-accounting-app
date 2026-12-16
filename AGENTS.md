@@ -6,7 +6,7 @@
 
 - `frontend/` 提供 Vue 3 頁面、表單、圖表與 Firebase 登入。
 - `worker/` 提供 Cloudflare Worker API，`worker/migrations/` 存放資料表、索引與權限的 SQL。
-- `classifier/` 提供 AI 分類服務（FastAPI、PyTorch），負責拆句與類別預測。
+- `classifier/` 提供 AI 分類服務（FastAPI、scikit-learn），負責拆句與類別預測。
 - `scripts/` 提供本機啟動與服務檢查腳本。
 - `docs/` 收錄產品規格、技術契約與操作說明。
 
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- | --- |
 | `frontend/` | `npm ci` | `npm run dev -- --host localhost` | `npm run build`、`npm run test:date-format` | Cloudflare Pages 自動部署 |
 | `worker/` | `npm ci` | `npm run dev:local` | `npm run typecheck`、`npm test` | `npm run deploy` |
-| `classifier/` | `pip install -r requirements-dev.txt` | `uvicorn main:app --reload` | `python -m unittest`、`python evaluate.py` | `gcloud run deploy` |
+| `classifier/` | `pip install -r requirements.txt` | `uvicorn main:app --reload` | `python -m unittest`、`python evaluate.py` | `gcloud run deploy` |
 
 ## 規則
 

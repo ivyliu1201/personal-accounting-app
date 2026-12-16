@@ -1,5 +1,4 @@
 fastapi
 uvicorn
-torch
 pydantic
-pandas
+scikit-learn==1.6.1

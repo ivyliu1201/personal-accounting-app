@@ -49,7 +49,7 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ### AI 分類服務介面
 
-[分類服務](08-classifier.md)是 `classifier/` 中的 FastAPI 服務，以 PyTorch 分類器將自然語句拆成帳目並給出模型類別，不存取資料庫，也不處理使用者類別。Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
+[分類服務](08-classifier.md)是 `classifier/` 中的 FastAPI 服務，依金額將自然語句拆成帳目，再以 scikit-learn 邏輯迴歸模型逐筆分類，不存取資料庫，也不處理使用者類別。Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
 
 | 回應欄位 | 內容 |
 | --- | --- |

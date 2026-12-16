@@ -180,7 +180,6 @@ Agoda 訂房,expense,住宿
 膠囊旅館,expense,住宿
 飯店早餐加購,expense,住宿
 延遲退房費,expense,住宿
-學費,expense,繳費
 補習班,expense,繳費
 線上課程,expense,學習
 Udemy,expense,學習
@@ -235,7 +234,6 @@ SIM 卡,expense,旅遊
 SPA,expense,美容
 除毛,expense,美容
 眉毛修整,expense,美容
-健身教練,expense,學習
 瑜珈課,expense,學習
 皮拉提斯,expense,學習
 髮蠟,expense,美容
@@ -309,7 +307,6 @@ SPA,expense,美容
 幼兒園學費,expense,育兒
 保母費,expense,育兒
 兒童玩具,expense,育兒
-童書,expense,學習
 兒童衣服,expense,育兒
 兒童鞋,expense,育兒
 兒童餐具,expense,育兒
@@ -538,7 +535,6 @@ AI課程,expense,學習
 美容儀,expense,美容
 雷射除斑,expense,美容
 醫美諮詢,expense,美容
-運動按摩,expense,美容
 足底按摩,expense,美容
 健身房入會費,expense,運動
 健身房教練課,expense,運動
@@ -912,7 +908,6 @@ ETF 申購,expense,投資
 電腦椅,expense,家居
 鍋子,expense,家居
 檯燈,expense,家居
-衣架,expense,家居
 球拍,expense,運動
 健身房,expense,運動
 游泳票,expense,運動

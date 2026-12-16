@@ -3,24 +3,22 @@ import re
 from pathlib import Path
 from typing import Literal
 
-import torch
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from predictor import TransactionPredictor
-from train import combine_label, normalize_text
+from model import DEFAULT_MODEL_PATH, combine_label, normalize_text
+from predictor import load_predictor
 
 
 # 建立 FastAPI 應用程式
 # title 會顯示在 /docs 文件頁面上
 app = FastAPI(title="Expense Category AI API")
-MODEL_PATH = "transaction_classifier.pth"
 FEEDBACK_DATA_PATH = "feedback_data.csv"
 USER_PREFERENCES_PATH = "user_preferences.csv"
 PREFERENCE_FIELDS = ["user_id", "normalized_text", "text", "type", "category", "label", "feedback_count"]
 
 
-predictor = TransactionPredictor(torch.load(MODEL_PATH, map_location="cpu"))
+predictor = load_predictor(DEFAULT_MODEL_PATH)
 
 
 # 定義 /predict API 接收的 JSON 格式

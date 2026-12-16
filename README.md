@@ -103,14 +103,14 @@ AI 快速新增由 Worker 呼叫 AI 分類服務解析文字；帳目新增成�
 | 驗證 | Firebase Authentication（Google 登入） |
 | API | Cloudflare Workers |
 | 資料庫 | Supabase Postgres |
-| AI 服務 | FastAPI、PyTorch 類別分類器 |
+| AI 服務 | FastAPI、scikit-learn 邏輯迴歸分類器 |
 
 ## 專案結構
 
 ```text
 frontend/   Vue 3 前端應用
 worker/     Cloudflare Worker API
-classifier/ AI 分類服務（FastAPI、PyTorch）
+classifier/ AI 分類服務（FastAPI、scikit-learn）
 scripts/    本機啟動與檢查腳本
 docs/       產品、架構、API、測試與部署文件
 ```
@@ -127,8 +127,9 @@ npm run typecheck
 npm test
 
 cd ../classifier
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 python -m unittest
+python evaluate.py
 ```
 
 完整測試策略與 smoke test 說明請參考 [`docs/06-testing.md`](./docs/06-testing.md)。
