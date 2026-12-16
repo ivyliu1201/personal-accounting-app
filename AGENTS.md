@@ -13,7 +13,7 @@
 ## 核心資料流
 
 - 瀏覽器 → Vue 3（Cloudflare Pages）→ `/api/...` → Cloudflare Worker → Supabase Postgres。
-- 快速新增 → Worker 呼叫 AI 分類服務（Cloud Run） → 使用者確認預覽 → Worker 寫入帳目後記錄回饋。
+- 快速新增 → Worker 以 Bearer token 呼叫 AI 分類服務（Cloud Run）→ 使用者確認預覽 → Worker 寫入帳目後記錄回饋。
 - Google 登入 → 前端以 `Authorization: Bearer <Firebase ID token>` 標頭傳送憑證 → Worker 驗證後以 Firebase uid 作為 `user_id` 隔離資料。
 
 ## 指令
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- | --- |
 | `frontend/` | `npm ci` | `npm run dev -- --host localhost` | `npm run build`、`npm run test:date-format` | Cloudflare Pages 自動部署 |
 | `worker/` | `npm ci` | `npm run dev:local` | `npm run typecheck`、`npm test` | `npm run deploy` |
-| `classifier/` | `pip install -r requirements.txt` | `uvicorn main:app --reload` | `python -m unittest`、`python evaluate.py` | `gcloud run deploy` |
+| `classifier/` | `pip install -r requirements-dev.txt` | 設定與 Worker 相同的 `AI_CATEGORY_SERVICE_TOKEN` 後執行 `uvicorn main:app --reload` | `python -m unittest`、`python evaluate.py` | `gcloud run deploy` |
 
 ## 規則
 

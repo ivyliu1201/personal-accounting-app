@@ -32,7 +32,7 @@ VITE_API_PROXY_TARGET=
 - `SUPABASE_URL` 與 `SUPABASE_SERVICE_ROLE_KEY` 是建立 Supabase 用戶端的必要設定，後者為密鑰。
 - `APP_CORS_ALLOWED_ORIGINS` 是以逗號分隔的前端來源清單。未設定或來源未列入時，Worker 不回傳允許跨來源存取的標頭。
 - `AI_CATEGORY_SERVICE_URL` 指定 AI 分類服務網址，啟用快速新增時必填。
-- `AI_CATEGORY_SERVICE_TOKEN` 依 AI 服務的驗證需求設定。傳送方式見[AI 分類服務介面](02-architecture.md#ai-分類服務介面)。
+- `AI_CATEGORY_SERVICE_TOKEN` 在啟用快速新增時必填，值須與分類服務的同名環境變數相同。傳送方式見[AI 分類服務介面](02-architecture.md#ai-分類服務介面)。
 
 ## 4. 安裝依賴
 

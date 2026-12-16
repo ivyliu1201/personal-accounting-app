@@ -6,7 +6,7 @@
 
 ## 2. Worker 部署
 
-各項設定與必填條件見[Worker 變數](05-development.md#3-worker-變數)。從專案根目錄開始，型別檢查與測試通過後再依 Wrangler 提示輸入設定值。分類服務不要求驗證時，可略過 `AI_CATEGORY_SERVICE_TOKEN`。
+各項設定與必填條件見[Worker 變數](05-development.md#3-worker-變數)。從專案根目錄開始，型別檢查與測試通過後再依 Wrangler 提示輸入設定值。`AI_CATEGORY_SERVICE_TOKEN` 為必填，值須與 Cloud Run 分類服務的同名環境變數相同。
 
 ```powershell
 cd worker

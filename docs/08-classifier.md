@@ -6,13 +6,19 @@
 
 | 檔案 | 職責 |
 | --- | --- |
-| [main.py](../classifier/main.py) | 載入模型檔、提供 API、拆句與解析金額、套用使用者偏好。 |
+| [main.py](../classifier/main.py) | 載入預測器與服務 token，建立供 Uvicorn 啟動的應用程式。 |
+| [api.py](../classifier/api.py) | 定義 FastAPI 路由與請求模型，驗證請求、逐筆呼叫預測器並組成回應。 |
+| [auth.py](../classifier/auth.py) | 讀取必要的環境變數，以 `secrets.compare_digest` 比對 Bearer token。 |
+| [parsing.py](../classifier/parsing.py) | 拆分帳目、解析金額並保留未解析的文字片段。 |
 | [model.py](../classifier/model.py) | 定義文字正規化、標籤格式、信心門檻與分類模型。 |
 | [predictor.py](../classifier/predictor.py) | 載入模型、檢查版本，回傳單筆預測與各標籤機率。 |
 | [train.py](../classifier/train.py) | 驗證訓練資料、以交叉驗證選參、重訓並儲存模型。 |
 | [evaluate.py](../classifier/evaluate.py) | 計算獨立評估集指標並判定是否符合部署門檻。 |
-| [requirements.txt](../classifier/requirements.txt) | 列出服務、訓練與測試共用的依賴，固定使用 scikit-learn 1.6.1。 |
-| [test_train.py](../classifier/test_train.py) | 驗證資料讀取、模型訓練、預測與 API 契約。 |
+| [requirements.txt](../classifier/requirements.txt) | 列出服務、訓練與評估的依賴，固定使用 scikit-learn 1.6.1。 |
+| [requirements-dev.txt](../classifier/requirements-dev.txt) | 引用正式依賴並加入 FastAPI TestClient 所需的 httpx。 |
+| [test_api.py](../classifier/test_api.py) | 驗證啟動設定、存取驗證、輸入限制與 API 回應契約。 |
+| [test_parsing.py](../classifier/test_parsing.py) | 驗證拆句、金額解析與未解析片段。 |
+| [test_train.py](../classifier/test_train.py) | 驗證資料讀取、模型訓練、載入與預測。 |
 | [test_data.py](../classifier/test_data.py) | 檢查標籤衝突、資料集重疊與標籤涵蓋範圍。 |
 | [test_evaluate.py](../classifier/test_evaluate.py) | 驗證評估指標、部署門檻與結束碼。 |
 | `training_data.csv` | 訓練與選參資料。 |
@@ -26,18 +32,21 @@
 - `model.normalize_text` 去除首尾空白並合併連續空白。TF-IDF 向量化器擷取連續 1 至 4 個字元的 n-gram，並以次線性詞頻計算特徵權重。
 - `GridSearchCV` 以分層三折交叉驗證比較邏輯迴歸的 `C` 值 1、10、100。分折前打散資料，隨機種子固定為 42。每折只用該折的訓練資料建立 TF-IDF 詞彙，選出平均 macro-F1 最高的參數後，再以全部訓練資料重訓。
 - 以機率最高的標籤為預測結果，該機率為信心分數。原始機率低於 `0.65` 時，`needs_review` 為 `true`。API 將 `confidence` 與 `scores` 中的各標籤機率四捨五入至小數點後四位。
-- API 依使用者與正規化文字查詢本機偏好，命中時以偏好覆寫分類，將信心設為 `1` 且免確認。
 
 ## 3. API
 
 | 端點 | 用途 |
 | --- | --- |
-| `GET /` | 回傳 `message` 與 `categories`，標籤依訓練資料中首次出現的順序排列。 |
+| `GET /` | 公開健康檢查，無須 token。回傳 `message` 與 `categories`，標籤依訓練資料中首次出現的順序排列。 |
 | `POST /parse` | 以金額為邊界拆成多筆帳目並逐筆分類。Worker 只呼叫此端點。 |
 | `POST /predict` | 分類單句，回傳類別、信心分數與各類別分數。 |
-| `POST /feedback` | 將修正寫入容器內的 `feedback_data.csv` 與 `user_preferences.csv`，僅供本機測試。正式環境的回饋由 Worker 寫入[回饋表](04-database.md#4-ai_quick_add_feedback)。 |
 
-`/predict` 與 `/parse` 的請求格式為 `{ "text": "...", "user_id": "..." }`，`user_id` 可省略。以下節錄 `/parse` 的回應欄位。
+`/parse` 與 `/predict` 均要求 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。服務先驗證標頭再檢查請求內容，未通過驗證的請求一律回傳 `401`，`Bearer` 不區分大小寫。
+
+- `401` 表示缺少標頭、驗證方式不是 Bearer、缺少 token 或 token 不符。回應內容為 `{"detail": "Unauthorized"}`，並附上 `WWW-Authenticate: Bearer`。
+- 請求須為 JSON `{ "text": "..." }`，額外欄位會被忽略。缺少 `text`、值非字串，或去除首尾空白後長度不在 1 至 1000 字之間時，回傳 `422`。
+
+以下節錄 `/parse` 的回應欄位。
 
 ```json
 {
@@ -60,9 +69,7 @@
 ```
 
 - 沒有金額的文字片段列入 `unparsedItems`，Worker 不會自動帶入。
-- `source` 為 `model` 時表示模型預測，為 `user_preference` 時表示本機偏好已覆寫預測結果。
-- 回應另保留 snake_case 欄位（`text`、`type`、`category`、`label`、`needs_review`）。
-- 服務目前不驗證 `Authorization` 標頭。
+- 每筆帳目均保留 `/predict` 的欄位（`text`、`type`、`category`、`label`、`confidence`、`needs_review`、`scores`、`source`）。`source` 固定為 `model`。
 
 ## 4. 訓練資料與分類邊界
 
@@ -96,7 +103,7 @@
 以下指令都在 `classifier/` 執行。
 
 ```powershell
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python train.py
 python -m unittest
 python evaluate.py
@@ -104,7 +111,7 @@ python evaluate.py
 
 - `train.py` 預設讀取 `training_data.csv`，輸出 `transaction_classifier.joblib`，並列印選出的 `C` 與交叉驗證 macro-F1。可用 `--data` 與 `--output` 指定路徑。
 - `test_data.py` 檢查正規化後的同一訓練文字只有一個標籤，且訓練集與評估集的文字不重疊。評估集須涵蓋相同的標籤，每個標籤至少 5 筆。
-- `evaluate.py` 預設讀取 `evaluation_data.csv`（欄位為 `text,expected_type,expected_category`）與上述模型檔，可用 `--data` 與 `--model` 指定路徑。評估直接呼叫預測器，不套用使用者偏好。
+- `evaluate.py` 預設讀取 `evaluation_data.csv`（欄位為 `text,expected_type,expected_category`）與上述模型檔，可用 `--data` 與 `--model` 指定路徑。評估直接呼叫預測器。
 - 服務啟動與評估載入模型時，若模型記錄的 scikit-learn 版本與執行環境不同，立即停止並列出兩個版本號。
 
 評估輸出包含總筆數、正確筆數、下列指標、各標籤命中率，以及錯誤與低信心案例。
@@ -122,8 +129,11 @@ python evaluate.py
 
 ## 6. 本機啟動
 
+先安裝開發依賴，將下列範例值換成[本機 Worker](05-development.md#3-worker-變數) 的 `AI_CATEGORY_SERVICE_TOKEN`。分類服務啟動時會去除 token 首尾空白，若變數未設定或去除空白後為空，啟動會失敗並指出變數名稱。
+
 ```powershell
 cd classifier
+$env:AI_CATEGORY_SERVICE_TOKEN = "local-test-token"
 uvicorn main:app --reload
 ```
 
@@ -131,13 +141,15 @@ uvicorn main:app --reload
 
 ## 7. 部署
 
-服務以 [Dockerfile](../classifier/Dockerfile) 打包，部署到 Cloud Run。部署前先完成[訓練與評估](#5-訓練與評估)。
+服務以 [Dockerfile](../classifier/Dockerfile) 打包。部署前先完成[訓練與評估](#5-訓練與評估)。Cloud Run 必須設定環境變數 `AI_CATEGORY_SERVICE_TOKEN`，值須與正式 Worker 相同。
+
+本機容器測試沿用上一節的環境變數。下列部署範例從 Secret Manager 取得正式 token，請將 `<secret-name>` 與 `<version>` 換成 Cloud Run 服務帳戶可讀取的密鑰名稱與版本。
 
 ```powershell
 cd classifier
 docker build -t accounting-category-ai-api .
-docker run --rm -p 8080:8080 accounting-category-ai-api
-gcloud run deploy accounting-category-ai-api --source . --region <region> --allow-unauthenticated
+docker run --rm -p 8080:8080 -e AI_CATEGORY_SERVICE_TOKEN accounting-category-ai-api
+gcloud run deploy accounting-category-ai-api --source . --region <region> --allow-unauthenticated --update-secrets="AI_CATEGORY_SERVICE_TOKEN=<secret-name>:<version>"
 ```
 
 部署後將服務 URL 設為 Worker 的 `AI_CATEGORY_SERVICE_URL`，見[Worker 部署](07-deployment.md#2-worker-部署)。

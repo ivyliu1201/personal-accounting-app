@@ -53,6 +53,8 @@
 
 前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/05-development.md`](./docs/05-development.md)。
 
+啟用 AI 快速新增時，請另用 Python 3.13 [啟動分類服務](./docs/08-classifier.md#6-本機啟動)，並在 Worker 與分類服務設定相同的 `AI_CATEGORY_SERVICE_TOKEN`。
+
 安裝依賴：
 
 ```powershell
@@ -127,7 +129,7 @@ npm run typecheck
 npm test
 
 cd ../classifier
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m unittest
 python evaluate.py
 ```
