@@ -15,19 +15,34 @@ import train
 class MetricsTests(unittest.TestCase):
     def test_metrics(self):
         expected = ["a", "a", "b", "b"]
-        predictions = [("a", 0.9), ("b", 0.5), ("b", 0.8), ("a", 0.7)]
+        predictions = [("a", 0.9, False), ("b", 0.5, True), ("b", 0.8, False), ("a", 0.7, False)]
         metrics = benchmark.compute_metrics(expected, predictions)
         self.assertEqual(metrics["accuracy"], 0.5)
         self.assertEqual(metrics["review_rate"], 0.25)
-        self.assertEqual(metrics["confident_error_rate"], 0.5)
+        self.assertEqual(metrics["confident_error_rate"], 0.25)
         self.assertEqual(metrics["macro_f1"], f1_score(expected, ["a", "b", "b", "a"], average="macro"))
 
-    def test_threshold_is_inclusive_and_perfect_results_have_no_confident_errors(self):
-        metrics = benchmark.compute_metrics(["a"], [("b", train.REVIEW_THRESHOLD)])
-        self.assertEqual(metrics["review_rate"], 0)
-        self.assertEqual(metrics["confident_error_rate"], 1)
-        correct = benchmark.compute_metrics(["a"], [("a", 0.9)])
+    def test_review_follows_needs_review_flag_not_confidence(self):
+        # embedding 覆寫會讓信心低於門檻的結果免確認，指標須以旗標為準。
+        metrics = benchmark.compute_metrics(["a", "a"], [("b", 0.55, False), ("a", 0.9, True)])
+        self.assertEqual(metrics["review_rate"], 0.5)
+        self.assertEqual(metrics["confident_error_rate"], 0.5)
+        correct = benchmark.compute_metrics(["a"], [("a", 0.9, False)])
         self.assertEqual(correct["confident_error_rate"], 0)
+
+    def test_sklearn_review_threshold_is_inclusive(self):
+        class Model:
+            classes_ = ["a", "b"]
+
+            def __init__(self, probability):
+                self.probability = probability
+
+            def predict_proba(self, texts):
+                import numpy
+                return numpy.array([[self.probability, 1 - self.probability]])
+
+        self.assertFalse(benchmark.sklearn_prediction(Model(train.REVIEW_THRESHOLD))("x")[2])
+        self.assertTrue(benchmark.sklearn_prediction(Model(0.6))("x")[2])
 
     def test_invalid_input(self):
         with self.assertRaises(ValueError):

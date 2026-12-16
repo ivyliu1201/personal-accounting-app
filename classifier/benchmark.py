@@ -66,7 +66,7 @@ def fit_sklearn(rows, seed):
 def pytorch_prediction(predict):
     def predict_label(text):
         result = predict(text)
-        return result["label"], result["confidence"]
+        return result["label"], result["confidence"], result["needs_review"]
 
     return predict_label
 
@@ -75,7 +75,8 @@ def sklearn_prediction(model):
     def predict_label(text):
         probabilities = model.predict_proba([text])[0]
         index = probabilities.argmax()
-        return model.classes_[index], float(probabilities[index])
+        confidence = float(probabilities[index])
+        return model.classes_[index], confidence, confidence < train.REVIEW_THRESHOLD
 
     return predict_label
 
@@ -99,18 +100,18 @@ def compute_metrics(expected, predictions):
     if not expected or len(expected) != len(predictions):
         raise ValueError("期望與預測必須非空且筆數相同")
 
-    labels = [label for label, _ in predictions]
-    reviews = sum(confidence < train.REVIEW_THRESHOLD for _, confidence in predictions)
-    errors = [
-        confidence for actual, (label, confidence) in zip(expected, predictions)
-        if actual != label
-    ]
-    confident_errors = sum(confidence >= train.REVIEW_THRESHOLD for confidence in errors)
+    labels = [label for label, _, _ in predictions]
+    reviews = sum(needs_review for _, _, needs_review in predictions)
+    # 免確認卻分錯的帳目會直接寫入，是使用者察覺不到的錯誤。
+    confident_errors = sum(
+        actual != label and not needs_review
+        for actual, (label, _, needs_review) in zip(expected, predictions)
+    )
     return {
         "accuracy": float(accuracy_score(expected, labels)),
         "macro_f1": float(f1_score(expected, labels, average="macro")),
         "review_rate": reviews / len(expected),
-        "confident_error_rate": confident_errors / len(errors) if errors else 0.0,
+        "confident_error_rate": confident_errors / len(expected),
     }
 
 
