@@ -8,8 +8,5 @@ def load_service_token(environ):
     return token
 
 
-def is_authorized(header_value, expected_token):
-    scheme, _, token = (header_value or "").partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        return False
-    return secrets.compare_digest(token.encode(), expected_token.encode())
+def token_matches(provided_token, expected_token):
+    return secrets.compare_digest(provided_token.encode(), expected_token.encode())

@@ -61,23 +61,16 @@ class ApiTests(unittest.TestCase):
             "categories": self.predictor.label_names,
         })
 
-    def test_unauthorized_requests_do_not_read_body_or_predict(self):
-        async def reject_body_read(scope, receive, send):
-            async def unreadable():
-                self.fail("未通過驗證就讀取請求內容")
-
-            await self.app(scope, unreadable, send)
-
-        client = TestClient(reject_body_read)
-        self.addCleanup(client.close)
+    def test_unauthorized_requests_are_rejected_before_validation_or_predict(self):
         for path in ENDPOINTS:
             for header in (None, "Basic xxx", "Bearer", "Bearer wrong"):
-                with self.subTest(path=path, header=header):
-                    headers = {"Authorization": header} if header else {}
-                    response = client.post(path, headers=headers, json={"text": "早餐100"})
-                    self.assertEqual(response.status_code, 401)
-                    self.assertEqual(response.json(), {"detail": "Unauthorized"})
-                    self.assertEqual(response.headers["WWW-Authenticate"], "Bearer")
+                for body in ({"text": "早餐100"}, {"text": ""}, {}):
+                    with self.subTest(path=path, header=header, body=body):
+                        headers = {"Authorization": header} if header else {}
+                        response = self.client.post(path, headers=headers, json=body)
+                        self.assertEqual(response.status_code, 401)
+                        self.assertEqual(response.json(), {"detail": "Unauthorized"})
+                        self.assertEqual(response.headers["WWW-Authenticate"], "Bearer")
         self.predictor.predict.assert_not_called()
 
     def test_bearer_scheme_is_case_insensitive(self):

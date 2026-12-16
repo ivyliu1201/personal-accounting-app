@@ -55,7 +55,7 @@ python -m unittest
 python evaluate.py
 ```
 
-- [test_api.py](../classifier/test_api.py) 驗證公開健康檢查、讀取請求內容前的 Bearer 驗證、文字長度、預測失敗與正式模型回應契約。子行程測試確認缺少 token 時啟動失敗，正常啟動時不載入 torch。測試自行提供 token，無須設定正式密鑰。
+- [test_api.py](../classifier/test_api.py) 驗證公開健康檢查、先於請求內容檢查的 Bearer 驗證、文字長度、預測失敗與正式模型回應契約。子行程測試確認缺少 token 時啟動失敗，正常啟動時不載入 torch。測試自行提供 token，無須設定正式密鑰。
 - [test_parsing.py](../classifier/test_parsing.py) 驗證中文拆句、金額、分隔符號與未解析片段。
 - [test_train.py](../classifier/test_train.py) 驗證資料格式、訓練與模型載入、版本檢查及信心門檻。
 - [test_data.py](../classifier/test_data.py) 檢查訓練資料無衝突標籤、訓練集與評估集無重疊、標籤一致且每個標籤至少有 5 筆評估資料。

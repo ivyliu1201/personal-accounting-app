@@ -1,11 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.security import HTTPBearer
-from pydantic import BaseModel, StringConstraints, ValidationError
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, StringConstraints
 
-from auth import is_authorized
+from auth import token_matches
 from parsing import parse_transaction_segments
 
 
@@ -13,40 +12,25 @@ class TransactionRequest(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
-REQUEST_SCHEMA = {
-    "requestBody": {
-        "required": True,
-        "content": {"application/json": {"schema": TransactionRequest.model_json_schema()}},
-    }
-}
+# auto_error=False：缺少標頭或 scheme 不是 Bearer 時回傳 None，統一由下方回 401。
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def create_app(predictor, service_token):
     app = FastAPI(title="Expense Category AI API")
 
-    class ServiceBearer(HTTPBearer):
-        async def __call__(self, request: Request):
-            if not is_authorized(request.headers.get("Authorization"), service_token):
-                raise HTTPException(
-                    status_code=401,
-                    detail="Unauthorized",
-                    headers={"WWW-Authenticate": "Bearer"},
-                )
+    def require_service_token(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    ):
+        if credentials is None or not token_matches(credentials.credentials, service_token):
+            raise HTTPException(
+                status_code=401,
+                detail="Unauthorized",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
-    # FastAPI 會先讀取宣告為 Body 的參數，故在驗證依賴通過後才讀取 JSON。
-    async def read_request(request: Request, _=Depends(ServiceBearer())):
-        media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
-        if media_type != "application/json" and not (
-            media_type.startswith("application/") and media_type.endswith("+json")
-        ):
-            raise HTTPException(status_code=422, detail="Expected JSON")
-        try:
-            return TransactionRequest.model_validate_json(await request.body())
-        except ValidationError as exc:
-            errors = exc.errors(include_url=False, include_input=False)
-            for error in errors:
-                error["loc"] = ("body", *error["loc"])
-            raise RequestValidationError(errors) from exc
+    # 路由層依賴會在驗證 body 欄位之前執行，未授權的請求一律得到 401。
+    protected = [Depends(require_service_token)]
 
     @app.get("/")
     def home():
@@ -55,12 +39,12 @@ def create_app(predictor, service_token):
             "categories": predictor.label_names,
         }
 
-    @app.post("/predict", openapi_extra=REQUEST_SCHEMA)
-    def predict(req: TransactionRequest = Depends(read_request)):
+    @app.post("/predict", dependencies=protected)
+    def predict(req: TransactionRequest):
         return predictor.predict(req.text)
 
-    @app.post("/parse", openapi_extra=REQUEST_SCHEMA)
-    def parse(req: TransactionRequest = Depends(read_request)):
+    @app.post("/parse", dependencies=protected)
+    def parse(req: TransactionRequest):
         parsed_items, unparsed_items = parse_transaction_segments(req.text)
         classified_items = []
         for item in parsed_items:
