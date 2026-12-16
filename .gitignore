@@ -2,12 +2,6 @@
 frontend/.env*
 .codegraph/
 
-# Java / Maven
-backend/target/
-backend/.mvn/apache-maven-*/
-backend/.mvn/*.zip
-backend/.mvn/*.tar.gz
-
 # Frontend
 frontend/node_modules/
 frontend/dist/
@@ -15,7 +9,7 @@ frontend/.tmp-test/
 frontend/*.tsbuildinfo
 frontend/vite-dev.*
 
-# Cloudflare Workers POC
+# Cloudflare Worker
 .wrangler/
 worker/node_modules/
 worker/dist/
@@ -33,3 +27,4 @@ secrets/
 # IDE
 .idea/
 .vscode/
+.claude/settings.local.json

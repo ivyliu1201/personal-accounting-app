@@ -1,5 +1,4 @@
 param(
-    [switch]$SkipMigration,
     [switch]$SkipSmoke
 )
 
@@ -87,15 +86,6 @@ Ensure-WorkerDevVars -Path $workerDevVarsPath
 
 Stop-Listeners -Ports @(5173, 8787)
 Start-Sleep -Seconds 2
-
-if (-not $SkipMigration) {
-    Push-Location $workerDir
-    try {
-        npm.cmd run d1:migrate:local
-    } finally {
-        Pop-Location
-    }
-}
 
 Remove-Item -LiteralPath $workerOut, $workerErr, $frontendOut, $frontendErr -ErrorAction SilentlyContinue
 
