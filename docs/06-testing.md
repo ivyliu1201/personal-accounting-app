@@ -50,11 +50,16 @@ npm run smoke:local
 
 ```powershell
 cd classifier
-python -m unittest test_train.py
+pip install -r requirements-dev.txt
+python -m unittest
 python evaluate.py
 ```
 
-[test_train.py](../classifier/test_train.py) 驗證訓練資料欄位與類型檢查、特徵與 embedding 建立、預測與信心門檻、回饋與本機偏好規則、評估統計，以及 `/parse` 的拆句、金額與中文欄位。`evaluate.py` 的部署條件見[訓練與評估](08-classifier.md#5-訓練與評估)。
+- [test_train.py](../classifier/test_train.py) 驗證訓練資料欄位與類型、特徵與 embedding 建立、預測與信心門檻、回饋與本機偏好規則、評估統計，以及 `/parse` 的拆句、金額與中文欄位。
+- [test_data.py](../classifier/test_data.py) 檢查訓練集與評估集無重疊、標籤一致且每個標籤至少有 5 筆評估資料。
+- [test_benchmark.py](../classifier/test_benchmark.py) 驗證指標、訓練資料隔離、重疊拒絕、結果重現與輸出檔保護。
+
+`evaluate.py` 的部署條件見[訓練與評估](08-classifier.md#5-訓練與評估)，候選模型與指標見[模型比較](08-classifier.md#模型比較)。
 
 ## 4. 人工驗證
 

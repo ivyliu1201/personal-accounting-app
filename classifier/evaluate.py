@@ -2,7 +2,6 @@ import argparse
 import csv
 from collections import defaultdict
 
-import main
 from train import combine_label
 
 
@@ -38,6 +37,8 @@ def load_evaluation_data(csv_path):
 
 
 def predict_cases(cases):
+    import main
+
     return [
         main.predict_transaction(main.PredictRequest(text=case["text"]))
         for case in cases
