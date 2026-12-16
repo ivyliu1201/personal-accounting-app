@@ -19,8 +19,6 @@
 
 [正式網站](https://personal-accounting-frontend.pages.dev/) 使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
 
-## 截圖
-
 <p align="center">
   <img src="./個人記帳的瀏覽圖.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
 </p>
@@ -49,53 +47,14 @@
 
 - 編輯與刪除單筆帳目。
 - 使用預設類別或建立自訂類別。
-- 以登入使用者身分隔離個人資料。
 
 ## 快速開始
 
-前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/06-env.md`](./docs/06-env.md) 與 [`docs/07-development.md`](./docs/07-development.md)。
-
-安裝依賴：
-
-```powershell
-cd frontend
-npm install
-cd ../worker
-npm install
-```
-
-啟動 Worker：
-
-```powershell
-cd worker
-npm run dev:local
-```
-
-啟動前端：
-
-```powershell
-cd frontend
-$env:VITE_API_PROXY_TARGET='http://localhost:8787'
-npm run dev -- --host localhost
-```
-
-前端預設開啟於 `http://localhost:5173`；Firebase 本機登入應使用 `localhost`。
+依 [`.env.example`](./.env.example) 在根目錄建立 `.env`。準備 Firebase 與 Supabase 專案後，依[本機開發與環境變數](./docs/05-development.md)安裝依賴並啟動 Worker 與前端。
 
 ## 系統架構
 
-```text
-Browser
-  -> Vue 3 / Cloudflare Pages
-  -> Cloudflare Worker API
-       -> Supabase Postgres
-       -> AI Category Service（Worker 連接的獨立服務）
-
-Firebase Authentication
-  -> Google 登入後產生 Firebase ID token
-  -> Worker 驗證 token，並以 Firebase uid 隔離資料
-```
-
-AI 快速新增由 Worker 呼叫獨立的 AI Category Service 解析文字；帳目新增成功後，Worker 才會儲存使用者最後確認的結果作為 feedback，避免失敗操作影響後續個人規則。
+瀏覽器透過 Vue 前端呼叫 Worker API。Worker 驗證登入身分、讀寫 Supabase，並在快速新增時呼叫獨立的 AI 分類服務。詳見[系統架構](./docs/02-architecture.md)。
 
 ## 技術棧
 
@@ -116,36 +75,22 @@ scripts/    本機啟動與檢查腳本
 docs/       產品、架構、API、測試與部署文件
 ```
 
-AI 分類服務位於獨立專案，不在本 repository 內。
-
 ## 測試
 
-```powershell
-cd frontend
-npm run build
-npm run test:date-format
-
-cd ../worker
-npm run typecheck
-npm test
-```
-
-完整測試策略與 smoke test 說明請參考 [`docs/08-testing.md`](./docs/08-testing.md)。
+[測試文件](./docs/06-testing.md)列出前端建置、Worker 型別檢查、自動化測試與本機驗證指令。
 
 ## 專案文件
 
-- [`docs/00-current-status.md`](./docs/00-current-status.md)：目前系統狀態。
-- [`docs/01-product-spec.md`](./docs/01-product-spec.md)：產品規格。
-- [`docs/02-wireframe.md`](./docs/02-wireframe.md)：版面輔助。
-- [`docs/03-architecture.md`](./docs/03-architecture.md)：系統架構。
-- [`docs/04-api.md`](./docs/04-api.md)：API 契約。
-- [`docs/05-database.md`](./docs/05-database.md)：資料庫規則。
-- [`docs/06-env.md`](./docs/06-env.md)：環境變數。
-- [`docs/07-development.md`](./docs/07-development.md)：本機開發。
-- [`docs/08-testing.md`](./docs/08-testing.md)：測試策略。
-- [`docs/09-deployment.md`](./docs/09-deployment.md)：部署。
-- [`AGENTS.md`](./AGENTS.md)：AI 協作規則。
+- [產品規格](./docs/01-product-spec.md)　操作流程、驗證規則與響應式版面。
+- [系統架構](./docs/02-architecture.md)　元件職責、快速新增流程與 AI 分類服務介面。
+- [API](./docs/03-api.md)　路徑、參數與回應。
+- [資料庫](./docs/04-database.md)　資料表、關聯、隔離規則與 migration。
+- [本機開發與環境變數](./docs/05-development.md)　安裝、環境變數與本機代理。
+- [測試](./docs/06-testing.md)　自動化測試涵蓋範圍與人工驗證。
+- [部署](./docs/07-deployment.md)　部署設定與上線檢查。
+
+協作規則見 [`AGENTS.md`](./AGENTS.md)。
 
 ## MVP 範圍
 
-目前聚焦個人記帳 MVP。預算管理、週期性帳目、匯入匯出、多幣別、共享帳本、OCR、AI 分析、通知與手機 App 均不在目前範圍內；AI 快速新增僅用於協助建立帳目，並非 AI 分析建議。
+目前提供個人收支記錄與統計，詳見[功能範圍](./docs/01-product-spec.md#2-功能範圍)與[範圍外功能](./docs/01-product-spec.md#13-範圍外功能)。
