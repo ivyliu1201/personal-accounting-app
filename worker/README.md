@@ -50,4 +50,4 @@ npm run deploy
 
 ## 資料庫設定
 
-[資料庫文件](../docs/05-database.md)列出 SQL 檔案及 `service_role` 所需權限。部署前請核對帳目與回饋表的外鍵型別，並依[部署說明](../docs/09-deployment.md)檢查設定。
+空白 Supabase 專案請依[資料庫文件第 7 節](../docs/05-database.md#7-資料表與權限設定)的順序執行 SQL，並依[部署說明](../docs/09-deployment.md#3-supabase-資料庫)檢查設定。
