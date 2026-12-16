@@ -12,6 +12,21 @@
 
 [Vue 前端](../frontend/src/App.vue)負責表單驗證、預覽、明細與圖表。使用者以 Google 登入後，前端透過 Firebase Web SDK 取得 ID token，依 [API 通用規則](03-api.md#1-通用規則)送出請求。
 
+登入驗證：
+
+```text
+使用者瀏覽器
+  -> Firebase Authentication Google 登入
+  -> Firebase ID token
+  -> Worker 驗證 token
+  -> Worker 使用 Firebase uid 作為 user_id
+```
+
+憑證邊界：
+
+- 前端只持有 Firebase Web 設定，不直接存取 Supabase 或分類服務。
+- Supabase service role key 與分類服務 token 只存放在 Worker secrets 或本機 `.env`。
+
 ## 2. Worker 與資料存取
 
 | 模組 | 職責 |
@@ -34,7 +49,7 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ### AI 分類服務介面
 
-Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
+分類服務是獨立的 FastAPI 服務，以 PyTorch 分類器將自然語句拆成帳目並給出模型類別，不存取資料庫，也不處理使用者類別。Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
 
 | 回應欄位 | 內容 |
 | --- | --- |
