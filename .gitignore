@@ -19,8 +19,6 @@ worker/.dev.vars
 # AI classifier
 classifier/__pycache__/
 classifier/.venv/
-classifier/feedback_data.csv
-classifier/user_preferences.csv
 *.pyc
 *.bak-*
 

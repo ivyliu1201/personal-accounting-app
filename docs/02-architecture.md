@@ -25,7 +25,7 @@
 憑證邊界：
 
 - 前端只持有 Firebase Web 設定，不直接存取 Supabase 或分類服務。
-- Supabase service role key 與分類服務 token 只存放在 Worker secrets 或本機 `.env`。
+- Worker 從 Worker secrets 或本機 `.env` 取得 Supabase service role key 與分類服務 token。分類服務從執行環境讀取同一個 token。
 
 ## 2. Worker 與資料存取
 
@@ -49,7 +49,9 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ### AI 分類服務介面
 
-[分類服務](08-classifier.md)是 `classifier/` 中的 FastAPI 服務，依金額將自然語句拆成帳目，再以 scikit-learn 邏輯迴歸模型逐筆分類，不存取資料庫，也不處理使用者類別。Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ text }`。設定 `AI_CATEGORY_SERVICE_TOKEN` 時，請求會附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。
+[分類服務](08-classifier.md)是 `classifier/` 中的 FastAPI 服務，依金額將自然語句拆成帳目，再以 scikit-learn 邏輯迴歸模型逐筆分類，不存取資料庫，也不處理使用者類別。
+
+Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ "text": "..." }`，並須附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。若 Worker 未設定 `AI_CATEGORY_SERVICE_TOKEN` 或其值與分類服務不符，分類服務會回傳 `401`。
 
 | 回應欄位 | 內容 |
 | --- | --- |
