@@ -1,10 +1,8 @@
-# 資料庫 V2
+# 資料庫
 
 ## 1. 資料庫
 
-目前資料庫為 Supabase Postgres。
-
-MVP 的資料模型刻意保持精簡：
+Supabase Postgres 包含三張主要資料表。
 
 - `categories`
 - `accounting_transactions`
@@ -27,7 +25,7 @@ MVP 的資料模型刻意保持精簡：
 
 - 預設類別使用 `user_id = null`。
 - 自訂類別使用目前 Firebase uid 作為 `user_id`。
-- 相同 `user_id`、`type`、`name` 必須唯一。
+- 同一使用者的自訂類別以 `user_id`、`type`、`name` 組合限制唯一性。
 - 收入與支出可使用相同類別名稱，因為兩者類型不同。
 
 ## 3. `accounting_transactions`
@@ -89,7 +87,7 @@ MVP 的資料模型刻意保持精簡：
 - 每筆回饋都屬於一位使用者，必須用 `user_id` 隔離。
 - `accepted` 表示 AI 建議與使用者最後送出的類型、日期、金額、類別與備註一致。
 - `corrected` 表示該列來自 AI 建議，但使用者送出前有修改。
-- `missed_by_ai` 表示該列是在快速新增 session 中由使用者手動補上，沒有對應 AI 建議。
+- `missed_by_ai` 表示該列有快速新增 session ID，但沒有對應的 AI 建議。
 - 一般手動批次新增不寫入本表。
 - `corrected` 回饋可作為同一使用者後續快速新增的即時個人修正規則；只有成功建立帳目後寫入的回饋可被使用，避免新增失敗資料污染規則與訓練資料。
 - 本表的資料只能視為訓練候選資料；進入全域模型前必須通過人工或批次規則篩選，再寫入 AI API 專案的訓練資料並重新評估。
@@ -106,21 +104,7 @@ grant select, insert, update, delete
 
 ## 5. 預設類別
 
-預設支出類別：
-
-- 飲食
-- 交通
-- 投資
-- 繳費
-- 自我成長
-- 娛樂
-- 治裝費
-- 運動
-
-預設收入類別：
-
-- 投資
-- 薪資
+[產品規格第 10 節](01-product-spec.md)列出 8 個支出類別與 2 個收入類別。初始資料由 `0001` 建立。
 
 ## 6. 資料隔離
 
@@ -133,13 +117,13 @@ Worker API 邏輯必須一律：
 - 建立帳目時寫入 `user_id = current user id`。
 - 更新或刪除時同時比對 `id` 與 `user_id`。
 
-## 7. Schema 變更規則
+## 7. 資料表與權限設定
 
-任何 schema 變更都必須更新本文件；若 API contract 也改變，需同步更新 `04-api.md`。
+| SQL 檔案 | 用途 |
+| --- | --- |
+| [0001](../worker/migrations/0001_create_accounting_schema.sql) | 建立類別、帳目、索引與預設類別。 |
+| [0002](../worker/migrations/0002_create_ai_feedback_schema.sql) | 建立快速新增回饋表及索引。 |
+| [0003](../worker/migrations/0003_grant_ai_feedback_privileges.sql) | 授予 `service_role` 回饋表存取權限。 |
+| [0004](../worker/migrations/0004_cascade_ai_feedback_transaction_delete.sql) | 設定刪除帳目時連帶刪除對應回饋的外鍵。 |
 
-Schema 變更不得引入未定義產品行為，除非先更新 `01-product-spec.md`。
-
-目前 Worker migration 檔：
-
-- `worker/migrations/0002_create_ai_feedback_schema.sql`：建立 `ai_quick_add_feedback`。
-- `worker/migrations/0003_grant_ai_feedback_privileges.sql`：授權 Worker 使用的 Supabase `service_role` 存取 feedback table。
+**建庫限制**　`0001` 的 `accounting_transactions.id` 為 `text`，`0002` 的 `ai_quick_add_feedback.transaction_id` 為 `uuid`，兩者無法直接建立外鍵。另須核對 `categories.default_category`，`0001` 定義為整數，Worker 建立自訂類別時送出布林值 `false`。僅依序執行這些檔案無法完成空白資料庫初始化。

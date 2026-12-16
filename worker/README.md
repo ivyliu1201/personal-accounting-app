@@ -1,60 +1,53 @@
-# Cloudflare Worker Backend (Supabase)
+# Cloudflare Worker API
 
-Worker API 保留原本路由，資料庫改為 Supabase Postgres。
+Worker 提供 `/api/...` 端點，資料存放在 Supabase Postgres。受保護的請求使用 Firebase ID token 驗證身分。
 
-## Required Secrets
+## 環境設定
 
-設定在 Cloudflare Worker。Local 預設由 `npm run dev:local` 載入專案根目錄 `.env`：
+本機使用根目錄 `.env`，正式環境使用 Cloudflare Worker 設定。完整說明見[環境變數](../docs/06-env.md)。
 
-- `FIREBASE_PROJECT_ID` 或 `VITE_FIREBASE_PROJECT_ID`
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `AI_CATEGORY_SERVICE_URL`
-- `AI_CATEGORY_SERVICE_TOKEN`
+- 資料庫連線需要 `SUPABASE_URL` 與 `SUPABASE_SERVICE_ROLE_KEY`。
+- 登入驗證使用 `FIREBASE_PROJECT_ID`，未指定時讀取 `VITE_FIREBASE_PROJECT_ID`。
+- 跨來源請求需將前端來源加入 `APP_CORS_ALLOWED_ORIGINS`。
+- 快速新增需要 `AI_CATEGORY_SERVICE_URL`。服務要求驗證時，另設 `AI_CATEGORY_SERVICE_TOKEN`。
 
-## Local Run
+## 本機啟動
 
 ```powershell
 cd worker
-npm install
+npm ci
 npm run dev:local
 ```
 
 `dev:local` 會執行 `wrangler dev --local --port 8787 --env-file ../.env`，避免把 Supabase service role key 複製到 `worker/.dev.vars`。
 
-## Deploy
+## 部署
+
+以下範例使用專案安裝的 Wrangler。若 AI 服務不要求驗證，可略過設定 `AI_CATEGORY_SERVICE_TOKEN` 的指令。
 
 ```powershell
 cd worker
-wrangler secret put FIREBASE_PROJECT_ID
-wrangler secret put SUPABASE_URL
-wrangler secret put SUPABASE_SERVICE_ROLE_KEY
-wrangler secret put APP_CORS_ALLOWED_ORIGINS
-wrangler secret put AI_CATEGORY_SERVICE_URL
-wrangler secret put AI_CATEGORY_SERVICE_TOKEN
+npx wrangler secret put FIREBASE_PROJECT_ID
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put APP_CORS_ALLOWED_ORIGINS
+npx wrangler secret put AI_CATEGORY_SERVICE_URL
+npx wrangler secret put AI_CATEGORY_SERVICE_TOKEN
 npm run deploy
 ```
 
 部署前先確認 `AI_CATEGORY_SERVICE_URL` 指向已部署且通過評估的 AI API，正式環境不可使用 `localhost` 或 `127.0.0.1`。部署後把前端 `VITE_API_BASE_URL` 指到 Worker URL。
 
-## AI Quick Add Feedback
+## 快速新增回饋
 
 快速新增解析流程由 Worker 呼叫 AI Category Service。前端送出批次新增時，若資料來自快速新增，Worker 會在帳目成功新增後寫入 `ai_quick_add_feedback`：
 
 - `accepted`：AI 建議與使用者最後送出的資料一致。
 - `corrected`：使用者在送出前修改了 AI 建議。
-- `missed_by_ai`：同一快速新增 session 中，使用者手動補上 AI 漏掉的列。
+- `missed_by_ai`：批次請求包含 `quickAddSessionId`，該列未附 `aiSuggestion`。
 
 若帳目新增失敗，不會寫入 feedback。若 feedback 寫入失敗，已成功建立的帳目不會被回滾，避免記帳主流程被訓練資料流程阻塞。
 
-## Supabase Migration Note
+## 資料庫設定
 
-`worker/migrations` 內的 SQL 是正式 Supabase schema 變更來源之一。`ai_quick_add_feedback` 需要 `service_role` 權限；若遠端已建立 table 但 Worker 讀寫失敗，請在 Supabase SQL Editor 套用：
-
-```sql
-grant usage on schema public to service_role;
-
-grant select, insert, update, delete
-    on table ai_quick_add_feedback
-    to service_role;
-```
+[資料庫文件](../docs/05-database.md)列出 SQL 檔案及 `service_role` 所需權限。部署前請核對帳目與回饋表的外鍵型別，並依[部署說明](../docs/09-deployment.md)檢查設定。

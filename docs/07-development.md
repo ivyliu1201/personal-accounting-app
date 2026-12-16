@@ -1,8 +1,6 @@
-# 開發方式 V2
+# 開發方式
 
-## 1. 建議本機路徑
-
-V2 建議的本機開發路徑為：
+## 1. 本機執行路徑
 
 ```text
 前端 dev server
@@ -16,7 +14,10 @@ V2 建議的本機開發路徑為：
 - 透過 Worker 專案依賴使用 Cloudflare Wrangler。
 - Firebase project 設定。
 - Supabase project 設定。
-- 依 `.env.example` 建立本機 `.env`。
+- 依根目錄 [`.env.example`](../.env.example) 建立 `.env`，設定方式見[環境變數](06-env.md)。
+- 快速新增另需 AI Category Service。
+
+以下各段指令皆從專案根目錄執行。Worker 與前端各使用一個終端機。
 
 ## 3. 安裝依賴
 
@@ -24,14 +25,14 @@ V2 建議的本機開發路徑為：
 
 ```powershell
 cd frontend
-npm install
+npm ci
 ```
 
 Worker：
 
 ```powershell
 cd worker
-npm install
+npm ci
 ```
 
 ## 4. 本機啟動 Worker
@@ -68,19 +69,3 @@ http://localhost:5173
 ```
 
 Firebase 本機登入應使用 `localhost`。
-
-## 6. 開發規則
-
-- 產品變更必須維持在 `01-product-spec.md` 定義範圍內。
-- 除非先更新產品規格，否則不得新增頁面或主要流程。
-- 前端 API 呼叫維持在 `/api/...`。
-- 服務密鑰不得進入前端程式碼。
-- Worker 查詢必須依 Firebase uid 限制使用者資料。
-- 行為、API、環境變數、資料庫、測試或部署方式改變時，需同步更新 V2 文件。
-- 若實作後發現文件會誤導下一位開發者或 AI agent，該文件更新需視為本步交付的一部分，除非使用者明確要求本步只做盤點不修改。
-
-## 7. 開發流程規則來源
-
-實作節奏、事前回報、完成回報、文件版控與 Git 規則以 `AGENTS.md` 為準。
-
-本文件只維護本機開發路徑、啟動方式與開發時需注意的環境前提。
