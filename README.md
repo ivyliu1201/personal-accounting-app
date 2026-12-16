@@ -19,8 +19,6 @@
 
 [正式網站](https://personal-accounting-frontend.pages.dev/) 使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
 
-## 截圖
-
 <p align="center">
   <img src="./個人記帳的瀏覽圖.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
 </p>
@@ -53,7 +51,7 @@
 
 ## 快速開始
 
-前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/06-env.md`](./docs/06-env.md) 與 [`docs/07-development.md`](./docs/07-development.md)。
+前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/05-development.md`](./docs/05-development.md)。
 
 安裝依賴：
 
@@ -130,20 +128,17 @@ npm run typecheck
 npm test
 ```
 
-完整測試策略與 smoke test 說明請參考 [`docs/08-testing.md`](./docs/08-testing.md)。
+完整測試策略與 smoke test 說明請參考 [`docs/06-testing.md`](./docs/06-testing.md)。
 
 ## 專案文件
 
-- [`docs/00-current-status.md`](./docs/00-current-status.md)：目前系統狀態。
-- [`docs/01-product-spec.md`](./docs/01-product-spec.md)：產品規格。
-- [`docs/02-wireframe.md`](./docs/02-wireframe.md)：版面輔助。
-- [`docs/03-architecture.md`](./docs/03-architecture.md)：系統架構。
-- [`docs/04-api.md`](./docs/04-api.md)：API 契約。
-- [`docs/05-database.md`](./docs/05-database.md)：資料庫規則。
-- [`docs/06-env.md`](./docs/06-env.md)：環境變數。
-- [`docs/07-development.md`](./docs/07-development.md)：本機開發。
-- [`docs/08-testing.md`](./docs/08-testing.md)：測試策略。
-- [`docs/09-deployment.md`](./docs/09-deployment.md)：部署。
+- [`docs/01-product-spec.md`](./docs/01-product-spec.md)：產品規格與版面。
+- [`docs/02-architecture.md`](./docs/02-architecture.md)：系統架構與 AI 分類服務介面。
+- [`docs/03-api.md`](./docs/03-api.md)：API 契約。
+- [`docs/04-database.md`](./docs/04-database.md)：資料表、資料隔離與 migration。
+- [`docs/05-development.md`](./docs/05-development.md)：本機開發與環境變數。
+- [`docs/06-testing.md`](./docs/06-testing.md)：測試。
+- [`docs/07-deployment.md`](./docs/07-deployment.md)：部署。
 - [`AGENTS.md`](./AGENTS.md)：AI 協作規則。
 
 ## MVP 範圍

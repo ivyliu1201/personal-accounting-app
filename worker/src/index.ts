@@ -42,11 +42,8 @@ const JSON_HEADERS = {
 
 export default {
   /**
-   * 處理 Worker HTTP request。
-   *
-   * 輸入：Cloudflare Workers 傳入的 request。
-   * 輸出：健康檢查 JSON 或 404 JSON。
-   * 可能錯誤：本 POC 不存取外部資源，預期不會拋出業務錯誤。
+   * OPTIONS 預檢回傳 204，其餘請求依路由回傳各 API 的 JSON，未知路由回傳 404。
+   * 路由內發生的錯誤會轉為 JSON 錯誤回應。
    */
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);

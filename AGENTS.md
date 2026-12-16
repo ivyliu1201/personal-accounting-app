@@ -37,15 +37,12 @@
 
 ## 文件索引
 
-專案文件位於 `docs/`，依主題分為十份。
+專案文件位於 `docs/`，依主題分為七份。
 
-- [00-current-status.md](docs/00-current-status.md) 系統與功能概覽。
-- [01-product-spec.md](docs/01-product-spec.md) 產品範圍、操作流程與驗證規則。
-- [02-wireframe.md](docs/02-wireframe.md) 頁面、彈窗與響應式版面。
-- [03-architecture.md](docs/03-architecture.md) 元件職責、資料流與驗證邊界。
-- [04-api.md](docs/04-api.md) API 路徑、參數與回應。
-- [05-database.md](docs/05-database.md) 資料表、關聯與隔離規則。
-- [06-env.md](docs/06-env.md) 前端環境變數與 Worker 密鑰。
-- [07-development.md](docs/07-development.md) 本機安裝、啟動與代理設定。
-- [08-testing.md](docs/08-testing.md) 自動化測試與人工驗證。
-- [09-deployment.md](docs/09-deployment.md) 部署設定與上線檢查。
+- [01-product-spec.md](docs/01-product-spec.md) 操作流程、驗證規則與響應式版面。
+- [02-architecture.md](docs/02-architecture.md) 元件職責、快速新增流程與 AI 分類服務介面。
+- [03-api.md](docs/03-api.md) 路徑、參數與回應。
+- [04-database.md](docs/04-database.md) 資料表、關聯、隔離規則與 migration。
+- [05-development.md](docs/05-development.md) 環境設定、安裝、啟動與代理設定。
+- [06-testing.md](docs/06-testing.md) 自動化測試涵蓋範圍與人工驗證。
+- [07-deployment.md](docs/07-deployment.md) 部署設定與上線檢查。

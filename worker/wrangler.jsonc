@@ -1,6 +1,6 @@
 {
   // Active Worker API for the Cloudflare Worker + Supabase architecture.
-  // Runtime secrets are configured in Cloudflare and documented in docs/06-env.md.
+  // Runtime secrets are configured in Cloudflare and documented in docs/05-development.md#3-worker-變數.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "personal-accounting-worker",
   "main": "src/index.ts",
