@@ -127,7 +127,8 @@ npm run typecheck
 npm test
 
 cd ../classifier
-python -m unittest test_train.py
+pip install -r requirements-dev.txt
+python -m unittest
 ```
 
 完整測試策略與 smoke test 說明請參考 [`docs/06-testing.md`](./docs/06-testing.md)。

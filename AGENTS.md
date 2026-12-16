@@ -24,7 +24,7 @@
 | --- | --- | --- | --- | --- |
 | `frontend/` | `npm ci` | `npm run dev -- --host localhost` | `npm run build`、`npm run test:date-format` | Cloudflare Pages 自動部署 |
 | `worker/` | `npm ci` | `npm run dev:local` | `npm run typecheck`、`npm test` | `npm run deploy` |
-| `classifier/` | `pip install -r requirements.txt` | `uvicorn main:app --reload` | `python -m unittest test_train.py`、`python evaluate.py` | `gcloud run deploy` |
+| `classifier/` | `pip install -r requirements-dev.txt` | `uvicorn main:app --reload` | `python -m unittest`、`python evaluate.py` | `gcloud run deploy` |
 
 ## 規則
 

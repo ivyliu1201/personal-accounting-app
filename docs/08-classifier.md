@@ -6,20 +6,28 @@
 
 | 檔案 | 職責 |
 | --- | --- |
-| [main.py](../classifier/main.py) | API 入口、拆句與金額解析、預測流程。 |
+| [main.py](../classifier/main.py) | 載入模型檔、提供 API、拆句與解析金額、套用使用者偏好。 |
+| [predictor.py](../classifier/predictor.py) | 從 checkpoint 建立線性分類器，執行單句預測與 embedding 覆寫規則。 |
 | [train.py](../classifier/train.py) | 讀取訓練資料、建立特徵、訓練模型並輸出模型檔。 |
 | [evaluate.py](../classifier/evaluate.py) | 以評估資料計算正確率、錯誤與低信心案例。 |
+| [benchmark.py](../classifier/benchmark.py) | 重新訓練候選模型，執行獨立評估與分層交叉驗證。 |
+| [requirements-dev.txt](../classifier/requirements-dev.txt) | 載入正式依賴，另固定模型比較與測試使用的 scikit-learn 1.6.1。 |
 | [test_train.py](../classifier/test_train.py) | 訓練、預測與 API 的單元測試。 |
+| [test_data.py](../classifier/test_data.py) | 檢查評估集與訓練集的文字重疊及標籤涵蓋範圍。 |
+| [test_benchmark.py](../classifier/test_benchmark.py) | 驗證指標、資料隔離、重疊拒絕、可重現性與輸出。 |
 | `training_data.csv` | 訓練資料。 |
 | `evaluation_data.csv` | 評估資料。 |
 | `transaction_classifier.pth` | 訓練後的模型檔，部署時一併打包。 |
 
 ## 2. 模型
 
+`main.py` 啟動時載入模型檔，建立一個 `predictor.py` 的 `TransactionPredictor`。預測器執行下列分類規則，API 再依使用者與正規化文字套用本機偏好。
+
 - 主要分類器為 PyTorch 線性分類器，特徵包含完整文字、詞、關鍵字與 2–4 字元 n-gram。
 - 訓練時另以訓練資料建立稀疏 embedding 索引，與模型一起存入模型檔。
-- 預測時同時以 embedding 找最相似的 5 筆訓練樣本。embedding 結果與模型一致時，取兩者較高的信心分數；不一致、模型信心低於 `0.65`，且相似樣本明顯偏向單一類別時，改用 embedding 結果。embedding 會忽略金額與相對日期詞。
-- 最終信心低於 `0.65` 時，回應的 `needsReview` 為 `true`，前端要求使用者確認。
+- embedding 忽略金額與相對日期詞，按標籤加總最相似的 5 筆訓練樣本的相似度。最高分至少為 `0.55`，且領先次高分至少 `0.08` 時才採用，信心分數上限為 `1`。
+- 兩者標籤相同時，取較高的信心分數。標籤不同且線性模型信心低於 `0.65` 時，由 embedding 覆寫，並將 `needs_review` 設為 `false`。其餘情形沿用線性模型結果。
+- 線性模型與同標籤合併結果依 `0.65` 門檻判斷是否需要確認。命中本機偏好時，API 將信心設為 `1` 且免確認。
 
 ## 3. API
 
@@ -89,15 +97,58 @@
 以下指令都在 `classifier/` 執行。
 
 ```powershell
-pip install -r requirements.txt
-python -m unittest test_train.py
+pip install -r requirements-dev.txt
+python -m unittest
 python train.py
 python evaluate.py
 ```
 
 - `train.py` 讀取 `training_data.csv`，輸出 `transaction_classifier.pth`。
-- `evaluate.py` 讀取 `evaluation_data.csv`（欄位 `text,expected_type,expected_category`），輸出整體正確率、各類別命中率、錯誤案例與低信心案例。
+- `evaluation_data.csv` 的欄位為 `text,expected_type,expected_category`。`test_data.py` 以 `train.normalize_text` 去除首尾空白並合併連續空白，檢查兩份資料沒有相同文字，且評估集涵蓋訓練集所有標籤，每個標籤至少 5 筆。
+- `evaluate.py` 以現有模型檔預測評估集，輸出整體正確率、各類別命中率、錯誤案例與依 `needs_review` 判定的低信心案例。
 - 部署條件為 `errors=0` 且 `low_confidence=0`，且模型檔必須由最新的 `training_data.csv` 訓練產生。
+
+### 模型比較
+
+在 `classifier/` 執行下列指令。預設只印出 Markdown 表格，指定 `--output` 時另寫入 JSON。比較程式在記憶體中重新訓練，不讀寫正式模型檔，也不套用使用者偏好。
+
+```powershell
+python benchmark.py
+python benchmark.py --folds 5 --seed 42 --epochs 300 --output benchmark.json
+```
+
+| 候選模型 | 預測方式 |
+| --- | --- |
+| `pytorch_ensemble` | 使用 `TransactionPredictor.predict`，套用與正式服務相同的線性分類與 embedding 規則。 |
+| `pytorch_linear` | 與前者共用當次訓練的 checkpoint，使用 `predict_model_only` 取得線性模型結果。 |
+| `sklearn_logreg` | 以 1–4 字元 n-gram、次線性詞頻的 TF-IDF 搭配邏輯迴歸，取最高類別機率為信心分數。 |
+
+- **獨立評估集**使用 1,049 筆訓練資料建立模型，再以 149 筆獨立資料評估 25 個組合標籤。若兩份資料經正規化後有相同文字，程式列出重疊文字並以非零狀態結束，不計算指標。
+- **分層交叉驗證**依 `type::category` 將訓練資料打散並分成 5 折，輪流保留一折驗證，其餘各折重新訓練。表中列出各折的平均值 ± 母體標準差。訓練資料有 5 組相同文字對應不同標籤，按列分折時可能分到不同折。
+- 每次訓練只用當次的訓練列建立詞彙、關鍵字與 embedding 索引。邏輯迴歸以內層分層三折交叉驗證比較 `C` 為 1、10、100 的 macro F1，每次內層訓練均重新建立 TF-IDF 詞彙，再用選出的參數重訓。
+
+| 指標 | 計算方式 |
+| --- | --- |
+| `accuracy` | 預測的組合標籤正確的筆數占全部樣本的比例。 |
+| `macro_f1` | 各組合標籤 F1 分數的算術平均值，每個標籤權重相同。 |
+| `review_rate` | 信心低於 `0.65` 的筆數占全部樣本的比例。各候選統一依信心判定，與 API 套用 embedding 覆寫後的 `needs_review` 可能不同。 |
+| `confident_error_rate` | 信心達 `0.65` 的錯誤筆數除以全部錯誤筆數，沒有錯誤時為 0。 |
+| `fit_seconds` | 訓練耗時（秒）。兩個 PyTorch 候選列出同一次訓練的耗時，邏輯迴歸包含內層選參與重訓。 |
+| `predict_ms_per_item` | 逐筆預測的平均耗時（毫秒）。 |
+
+以下結果使用預設參數（隨機種子 42、300 個訓練週期、外層 5 折）。耗時依執行環境而異。
+
+| 獨立評估集 | accuracy | macro_f1 | review_rate | confident_error_rate | fit_seconds | predict_ms_per_item |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| pytorch_ensemble | 0.8188 | 0.8266 | 0.1946 | 0.1852 | 6.8087 | 4.1595 |
+| pytorch_linear | 0.7987 | 0.8223 | 0.3490 | 0.0333 | 6.8087 | 1.2531 |
+| sklearn_logreg | 0.8792 | 0.8756 | 0.2953 | 0.0556 | 6.1548 | 1.3710 |
+
+| 5 折交叉驗證 | accuracy | macro_f1 | review_rate | confident_error_rate | fit_seconds | predict_ms_per_item |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| pytorch_ensemble | 0.6492 ± 0.0368 | 0.6637 ± 0.0415 | 0.2631 ± 0.0235 | 0.4629 ± 0.0246 | 3.7053 ± 0.2770 | 3.3546 ± 0.3186 |
+| pytorch_linear | 0.4919 ± 0.0181 | 0.5203 ± 0.0283 | 0.7712 ± 0.0192 | 0.0644 ± 0.0326 | 3.7053 ± 0.2770 | 1.4739 ± 0.2688 |
+| sklearn_logreg | 0.7312 ± 0.0228 | 0.7326 ± 0.0250 | 0.4193 ± 0.1140 | 0.2423 ± 0.0948 | 4.7864 ± 0.4015 | 1.3561 ± 0.3773 |
 
 ## 6. 本機啟動
 
