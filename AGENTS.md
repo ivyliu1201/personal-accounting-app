@@ -5,9 +5,12 @@
 ## 目錄
 
 - `frontend/` 提供 Vue 3 頁面、表單、圖表與 Firebase 登入。
-- `frontend/src/` 管理畫面狀態、共用型別與 Firebase 初始化。
-- `frontend/src/api/` 處理 API 網址、請求授權標頭與錯誤訊息。
-- `frontend/src/utils/` 提供格式化、類別統計與圖表計算的純函式。
+- `frontend/src/` 管理 Firebase 初始化、共用型別、頁面與對話框切換及跨頁資料更新。
+- `frontend/src/components/` 提供導覽、表單、對話框、明細表與圖表，管理各區塊的互動與送出流程。
+- `frontend/src/views/` 組合首頁與歷史頁，管理各頁查詢條件、分頁與資料載入。
+- `frontend/src/composables/` 管理跨元件共用的提示訊息與收支類別選項。
+- `frontend/src/api/` 處理 API 網址、請求授權標頭、錯誤訊息、類別統計查詢與預熱節流。
+- `frontend/src/utils/` 提供表單欄位處理、格式化、類別統計與圖表計算函式。
 - `frontend/tests/` 以 Vitest 驗證前端模組，不連線至 Firebase 或 Worker。
 - `worker/` 提供 Cloudflare Worker API，`worker/migrations/` 存放資料表、索引與權限的 SQL。
 - `classifier/` 提供 AI 分類服務（FastAPI、scikit-learn），負責拆句與類別預測。

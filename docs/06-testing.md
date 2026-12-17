@@ -20,6 +20,7 @@ npm test
 - [trendChart.test.ts](../frontend/tests/trendChart.test.ts) 檢查縱軸範圍、座標換算、負值長條的方向與最小高度，以及累積折線與刻度的對齊。
 - [apiConfig.test.ts](../frontend/tests/apiConfig.test.ts) 檢查開發模式忽略正式 API 網址，正式模式移除網址末尾的斜線。
 - [client.test.ts](../frontend/tests/client.test.ts) 模擬 Firebase 與 `fetch`，檢查 API 網址前綴、請求內容、取得 token 成功與失敗的處理，以及 JSON 解析失敗和快速新增收到 HTTP 503 時的訊息。
+- [warmup.test.ts](../frontend/tests/warmup.test.ts) 模擬預熱失敗，檢查五分鐘內不重送、滿五分鐘後可再次預熱。
 
 ## 2. Worker 檢查
 
