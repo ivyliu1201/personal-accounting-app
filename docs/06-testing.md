@@ -33,9 +33,15 @@ npm test
 | [categories.test.ts](../worker/test/categories.test.ts) | 收支類型預設值與錯誤輸入、類別可見範圍、依使用次數排序。 |
 | [transactions.test.ts](../worker/test/transactions.test.ts) | 整批驗證、未來日期、欄位正規化、自訂類別建立與沿用、今日排序、歷史區間與分頁、摘要占比、日月累計及年度現金流、更新與刪除歸屬、刪除關聯回饋。 |
 | [transactionsCashFlow.test.ts](../worker/test/transactionsCashFlow.test.ts) | 本年度現金流排除未來日期。 |
-| [aiQuickAdd.test.ts](../worker/test/aiQuickAdd.test.ts) | 文字與日期解析、服務請求與重試、預覽與備註、類別對應、關鍵字、個人修正與既有帳目推斷。 |
+| [aiQuickAdd.test.ts](../worker/test/aiQuickAdd.test.ts) | 預熱驗證與背景執行、文字與日期解析、服務請求與重試、預覽與備註、類別對應、關鍵字、個人修正與既有帳目推斷。 |
 | [aiFeedback.test.ts](../worker/test/aiFeedback.test.ts) | [回饋類型](04-database.md#4-ai_quick_add_feedback)判定與一般手動新增的排除條件。 |
 | [transactionsAiFeedback.test.ts](../worker/test/transactionsAiFeedback.test.ts) | 成功批次的回饋內容、批次失敗時略過回饋、回饋寫入失敗時保留帳目。 |
+
+快速新增的冷啟動測試涵蓋以下情境。
+
+- 預熱端點拒絕缺少或無效憑證的請求，且不呼叫分類服務。驗證成功後不讀取請求本文，即使未設定服務網址或預熱尚未完成，也會立即回傳 `204`。測試同時檢查空回應本文與 CORS 標頭。
+- 預熱以 `GET /` 呼叫分類服務，不附帶 `Authorization`。HTTP 500、網路錯誤與逾時均不會使預熱函式拋出例外。
+- 模擬計時器驗證兩次解析請求各自在第 14,999 毫秒仍未中止，第 15,000 毫秒才中止。兩次均逾時後拋出 `AiCategoryServiceLoadingError`。
 
 ### 本機冒煙測試
 
@@ -66,7 +72,7 @@ python evaluate.py
 ## 4. 人工驗證
 
 - 未登入首頁版型與受保護操作提示。
-- Google 登入。
+- Google 登入後，透過瀏覽器網路面板確認前端送出 `POST /api/ai/warmup`。5 分鐘內開啟快速新增不重送，滿 5 分鐘後再開啟會重新預熱。模擬預熱失敗時，登入與開啟視窗仍可正常完成，畫面不顯示預熱錯誤。
 - 批次新增成功與失敗。
 - 首頁本月摘要更新。
 - 今日明細展開與收合。

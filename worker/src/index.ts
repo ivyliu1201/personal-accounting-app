@@ -3,7 +3,8 @@ import {
   AI_CATEGORY_SERVICE_LOADING_MESSAGE,
   AiCategoryServiceLoadingError,
   formatQuickAddAppDate,
-  parseQuickAddRequest
+  parseQuickAddRequest,
+  warmUpAiCategoryService
 } from './aiQuickAdd';
 import { listCategoryOptions, parseTransactionType } from './categories';
 import { getSupabaseClient } from './db';
@@ -42,10 +43,10 @@ const JSON_HEADERS = {
 
 export default {
   /**
-   * OPTIONS 預檢回傳 204，其餘請求依路由回傳各 API 的 JSON，未知路由回傳 404。
+   * OPTIONS 預檢與通過驗證的預熱請求回傳 204，其餘請求回傳 JSON，未知路由回傳 404。
    * 路由內發生的錯誤會轉為 JSON 錯誤回應。
    */
-  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const corsOrigin = resolveCorsOrigin(request, env);
 
@@ -55,6 +56,24 @@ export default {
         headers: buildCorsHeaders(corsOrigin)
       });
     }
+
+    if (request.method === 'POST' && url.pathname === '/api/ai/warmup') {
+      try {
+        await authenticateFirebaseRequest(request, env);
+      } catch (error) {
+        if (error instanceof AuthError) {
+          return jsonResponse<ErrorResponse>({ message: error.message }, error.status, corsOrigin);
+        }
+        return jsonResponse<ErrorResponse>({ message: 'Authentication failed' }, 401, corsOrigin);
+      }
+
+      const serviceUrl = env.AI_CATEGORY_SERVICE_URL?.trim();
+      if (serviceUrl) {
+        ctx.waitUntil(warmUpAiCategoryService(serviceUrl));
+      }
+      return new Response(null, { status: 204, headers: buildCorsHeaders(corsOrigin) });
+    }
+
     let supabase;
     try {
       supabase = getSupabaseClient(env);

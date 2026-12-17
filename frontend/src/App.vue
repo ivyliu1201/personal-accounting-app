@@ -597,6 +597,11 @@
   </main>
 </template>
 
+<script lang="ts">
+const AI_WARMUP_INTERVAL_MS = 5 * 60 * 1000;
+let lastAiWarmupAt: number | undefined;
+</script>
+
 <script setup lang="ts">
 import { FirebaseError, initializeApp } from 'firebase/app';
 import {
@@ -1146,6 +1151,7 @@ onMounted(() => {
     onAuthStateChanged(firebaseAuth, (user) => {
       currentUser.value = user;
       if (user) {
+        warmUpAiCategoryService();
         void refreshAfterMutation();
         return;
       }
@@ -1308,11 +1314,21 @@ async function submitBatch() {
   }
 }
 
+function warmUpAiCategoryService() {
+  const now = Date.now();
+  if (lastAiWarmupAt !== undefined && now - lastAiWarmupAt < AI_WARMUP_INTERVAL_MS) {
+    return;
+  }
+  lastAiWarmupAt = now;
+  void apiFetch('/api/ai/warmup', { method: 'POST' }).catch(() => {});
+}
+
 function openQuickAddDialog() {
   if (!currentUser.value) {
     showMessage('請先登入');
     return;
   }
+  warmUpAiCategoryService();
   quickAddDialogOpen.value = true;
 }
 

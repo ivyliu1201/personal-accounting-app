@@ -2,7 +2,7 @@
 
 ## 1. 通用規則
 
-除健康檢查與 `OPTIONS` 預檢外，各端點均需在請求中附上 `Authorization: Bearer <Firebase ID token>`。預檢回傳 `204`，成功的 API 請求回傳 `200`。JSON 回應包含以下標頭。
+除健康檢查與 `OPTIONS` 預檢外，各端點均需在請求中附上 `Authorization: Bearer <Firebase ID token>`。預檢與通過驗證的預熱請求回傳 `204`，其他成功請求回傳 `200`。JSON 回應包含以下標頭。
 
 ```text
 Content-Type: application/json; charset=utf-8
@@ -67,7 +67,14 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
 ]
 ```
 
-## 5. AI 快速新增解析
+## 5. AI 快速新增
+
+### `POST /api/ai/warmup`
+
+在背景預熱分類服務，縮短首次解析的等待時間。請求須附上 `Authorization: Bearer <Firebase ID token>`，Worker 不讀取請求本文。
+
+- 驗證成功後立即回傳 `204`，無回應本文，並沿用既有 CORS 規則。若未設定 `AI_CATEGORY_SERVICE_URL`，Worker 略過預熱，仍回傳 `204`。此狀態碼不代表分類服務已就緒。
+- 缺少或無效的 Firebase ID token 會收到 `401`，回應採用[通用錯誤格式](#1-通用規則)。驗證失敗時，Worker 不會呼叫分類服務。
 
 ### `POST /api/ai/quick-add/parse`
 
