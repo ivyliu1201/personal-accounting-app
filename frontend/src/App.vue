@@ -598,165 +598,67 @@
 </template>
 
 <script setup lang="ts">
-import { FirebaseError, initializeApp } from 'firebase/app';
-import {
-  GoogleAuthProvider,
-  getAuth,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User
-} from 'firebase/auth';
+import { FirebaseError } from 'firebase/app';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { computed, defineComponent, h, onMounted, ref, type PropType } from 'vue';
-import { resolveConfiguredApiBaseUrl } from './apiConfig';
+import { apiFetch, getErrorMessage, getQuickAddParseErrorMessage } from './api/client';
 import { formatDateTime } from './dateFormat';
+import { firebaseAuth, googleProvider } from './firebase';
+import type {
+  AiSuggestionMetadata,
+  CategoryOptionResponse,
+  CategorySummaryResponse,
+  EditForm,
+  EntryRow,
+  HistoryTransactionsResponse,
+  HistoryTrendPointResponse,
+  QuickAddParseResponse,
+  QuickAddSuggestion,
+  SummaryMode,
+  TransactionResponse,
+  TransactionType
+} from './types';
+import {
+  DONUT_RADIUS,
+  buildDonutSegments,
+  donutCircumference,
+  getCenterAmount,
+  getSummaryRows,
+  mergeCategories,
+  sumSummaries,
+  type DonutSegment
+} from './utils/categorySummary';
+import {
+  formatAmount,
+  formatDateInputValue,
+  formatPercentage,
+  formatRangeLabel,
+  formatSignedCurrency,
+  summaryModeLabel,
+  truncateNote,
+  typeLabel
+} from './utils/format';
+import {
+  TREND_CHART_BOTTOM,
+  TREND_CHART_LEFT,
+  TREND_CHART_RIGHT,
+  TREND_CHART_TOP,
+  buildCumulativeLinePoints,
+  buildTrendBars,
+  buildTrendYAxisTicks,
+  getTrendRange,
+  scaleTrendValue,
+  trendAxisPoints,
+  type AxisTick,
+  type CumulativeLinePoint,
+  type TrendBar
+} from './utils/trendChart';
 import watercolorMascotUrl from './assets/watercolor-mascot.png';
 import watercolorMascotPinkUrl from './assets/watercolor-mascot-pink.png';
-
-type TransactionType = 'INCOME' | 'EXPENSE';
-type SummaryMode = TransactionType | 'CASH_FLOW';
-
-interface EntryRow {
-  id: number;
-  type: TransactionType | '';
-  transactionDate: string;
-  amount: string;
-  categoryName: string;
-  customCategoryName: string;
-  note: string;
-}
-
-interface EditForm {
-  type: TransactionType;
-  transactionDate: string;
-  amount: string;
-  categoryName: string;
-  customCategoryName: string;
-  note: string;
-}
-
-interface TransactionResponse {
-  id: string;
-  type: TransactionType;
-  transactionDate: string;
-  amount: number;
-  categoryName: string;
-  note: string | null;
-  createdAt: string;
-}
-
-interface CategorySummaryResponse {
-  categoryName: string;
-  amount: number;
-  percentage: number;
-}
-
-interface CategoryOptionResponse {
-  name: string;
-}
-
-interface HistoryTransactionsResponse {
-  transactions: TransactionResponse[];
-  page: number;
-  size: number;
-  hasNext: boolean;
-}
-
-interface DonutSegment extends CategorySummaryResponse {
-  color: string;
-  length: number;
-  offset: number;
-}
-
-interface HistoryTrendPointResponse {
-  label: string;
-  amount: number;
-  cumulativeAmount: number;
-}
-
-interface CumulativeLinePoint {
-  label: string;
-  axisLabel: string;
-  value: number;
-  x: number;
-  y: number;
-  valueLabelY: number;
-}
-
-interface TrendBar {
-  label: string;
-  axisLabel: string;
-  value: number;
-  x: number;
-  y: number;
-  centerX: number;
-  width: number;
-  height: number;
-  valueLabelY: number;
-}
-
-interface AxisTick {
-  value: number;
-  y: number;
-}
-
-interface AiSuggestionMetadata {
-  suggestionId: string;
-  sourceText: string;
-  itemText: string;
-  modelLabel: string;
-  modelType: TransactionType;
-  modelCategory: string;
-  mappedType: TransactionType;
-  mappedCategoryName: string;
-  suggestedTransactionDate: string;
-  suggestedAmount: number;
-  suggestedNote: string | null;
-  confidence: number;
-  needsReview: boolean;
-  dateSource: string;
-  mappingSource: string;
-}
-
-interface QuickAddSuggestion extends AiSuggestionMetadata {
-  type: TransactionType;
-  transactionDate: string;
-  amount: number;
-  categoryName: string;
-  customCategoryName: string | null;
-}
-
-interface QuickAddParseResponse {
-  suggestions: QuickAddSuggestion[];
-  unparsedItems: string[];
-}
 
 const defaultExpenseCategories = ['飲食', '交通', '投資', '繳費', '自我成長', '娛樂', '治裝費', '運動'];
 const defaultIncomeCategories = ['投資', '薪資'];
 const CUSTOM_CATEGORY_VALUE = '__CUSTOM__';
-const DONUT_RADIUS = 42;
-const donutCircumference = 2 * Math.PI * DONUT_RADIUS;
-const chartColors = ['#73C8DF', '#9DDCF0', '#BDECD7', '#FFE58F', '#F7A7A0', '#BBD6FF', '#82B9D6', '#C8EFFF'];
-const TREND_CHART_LEFT = 70;
-const TREND_CHART_RIGHT = 346;
-const TREND_CHART_TOP = 26;
-const TREND_CHART_BOTTOM = 170;
-const TREND_TICK_STEP = 4000;
-const QUICK_ADD_SERVICE_LOADING_MESSAGE = '服務載入中，請再試一次!';
-const trendAxisPoints = `${TREND_CHART_LEFT},${TREND_CHART_TOP} ${TREND_CHART_LEFT},${TREND_CHART_BOTTOM} ${TREND_CHART_RIGHT},${TREND_CHART_BOTTOM}`;
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID
-};
-const firebaseConfigured = Object.values(firebaseConfig).every((value) => Boolean(value));
-const firebaseApp = firebaseConfigured ? initializeApp(firebaseConfig) : null;
-const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
-const googleProvider = new GoogleAuthProvider();
-const apiBaseUrl = resolveConfiguredApiBaseUrl(import.meta.env.VITE_API_BASE_URL, import.meta.env.PROD);
 
 const CategorySelect = defineComponent({
   name: 'CategorySelect',
@@ -993,10 +895,10 @@ const trendValues = computed(() => historyTrendPoints.value.flatMap((point) => [
   point.cumulativeAmount
 ]));
 const trendRange = computed(() => getTrendRange(trendValues.value));
-const trendZeroY = computed(() => scaleTrendValue(0));
+const trendZeroY = computed(() => scaleTrendValue(0, trendRange.value));
 const trendYAxisTicks = computed<AxisTick[]>(() => buildTrendYAxisTicks(trendRange.value));
-const trendBarDetails = computed<TrendBar[]>(() => buildTrendBars(historyTrendPoints.value));
-const cumulativeLinePointDetails = computed<CumulativeLinePoint[]>(() => buildCumulativeLinePoints(historyTrendPoints.value));
+const trendBarDetails = computed<TrendBar[]>(() => buildTrendBars(historyTrendPoints.value, trendRange.value));
+const cumulativeLinePointDetails = computed<CumulativeLinePoint[]>(() => buildCumulativeLinePoints(historyTrendPoints.value, trendRange.value));
 const cumulativeLinePoints = computed(() => cumulativeLinePointDetails.value
   .map((point) => `${point.x},${point.y}`)
   .join(' '));
@@ -1870,279 +1772,6 @@ function getSignInErrorMessage(error: unknown) {
     return `登入失敗：${error.code}`;
   }
   return '登入失敗，請稍後再試';
-}
-
-async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
-  const headers = new Headers(init.headers);
-  if (firebaseAuth?.currentUser) {
-    const token = await firebaseAuth.currentUser.getIdToken();
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  return fetch(resolveApiInput(input), {
-    ...init,
-    headers
-  });
-}
-
-function resolveApiInput(input: RequestInfo | URL): RequestInfo | URL {
-  if (!apiBaseUrl || typeof input !== 'string' || !input.startsWith('/api/')) {
-    return input;
-  }
-  return `${apiBaseUrl}${input}`;
-}
-
-async function getErrorMessage(response: Response, fallbackMessage: string) {
-  const text = await response.text();
-  if (response.status >= 400 && response.status < 500) {
-    return fallbackMessage;
-  }
-  return text || fallbackMessage;
-}
-
-async function getQuickAddParseErrorMessage(response: Response) {
-  if (response.status === 503) {
-    return await readJsonErrorMessage(response, QUICK_ADD_SERVICE_LOADING_MESSAGE);
-  }
-  return getErrorMessage(response, '快速新增解析失敗');
-}
-
-async function readJsonErrorMessage(response: Response, fallbackMessage: string) {
-  const text = await response.text();
-  if (!text) {
-    return fallbackMessage;
-  }
-  try {
-    const data = JSON.parse(text) as { message?: unknown };
-    return typeof data.message === 'string' && data.message.trim()
-      ? data.message
-      : fallbackMessage;
-  } catch {
-    return fallbackMessage;
-  }
-}
-
-function mergeCategories(defaultCategories: string[], loadedCategories: string[]) {
-  return Array.from(new Set([...defaultCategories, ...loadedCategories]));
-}
-
-function getSummaryRows(
-  mode: SummaryMode,
-  expenseSummaries: CategorySummaryResponse[],
-  incomeSummaries: CategorySummaryResponse[]
-) {
-  if (mode === 'EXPENSE') {
-    return expenseSummaries;
-  }
-  if (mode === 'INCOME') {
-    return incomeSummaries;
-  }
-  return buildCashFlowRows(sumSummaries(incomeSummaries), sumSummaries(expenseSummaries));
-}
-
-function buildCashFlowRows(incomeTotal: number, expenseTotal: number): CategorySummaryResponse[] {
-  const total = incomeTotal + expenseTotal;
-  if (total <= 0) {
-    return [];
-  }
-  return [
-    {
-      categoryName: '總收入',
-      amount: incomeTotal,
-      percentage: calculatePercentage(incomeTotal, total)
-    },
-    {
-      categoryName: '總支出',
-      amount: expenseTotal,
-      percentage: calculatePercentage(expenseTotal, total)
-    }
-  ];
-}
-
-function getCenterAmount(mode: SummaryMode, expenseTotal: number, incomeTotal: number) {
-  if (mode === 'EXPENSE') {
-    return expenseTotal;
-  }
-  if (mode === 'INCOME') {
-    return incomeTotal;
-  }
-  return incomeTotal - expenseTotal;
-}
-
-function buildDonutSegments(summaries: CategorySummaryResponse[]) {
-  let usedLength = 0;
-  return summaries.map((summary, index) => {
-    const length = donutCircumference * (summary.percentage / 100);
-    const segment = {
-      ...summary,
-      color: chartColors[index % chartColors.length],
-      length,
-      offset: -usedLength
-    };
-    usedLength += length;
-    return segment;
-  });
-}
-
-function sumSummaries(summaries: CategorySummaryResponse[]) {
-  return summaries.reduce((total, summary) => total + summary.amount, 0);
-}
-
-function calculatePercentage(amount: number, total: number) {
-  if (total === 0) {
-    return 0;
-  }
-  return Number(((amount / total) * 100).toFixed(2));
-}
-
-function getTrendRange(values: number[]) {
-  const rawMin = Math.min(...values, 0);
-  const rawMax = Math.max(...values, 0);
-  let min = Math.min(0, Math.floor(rawMin / TREND_TICK_STEP) * TREND_TICK_STEP);
-  let max = Math.max(0, Math.ceil(rawMax / TREND_TICK_STEP) * TREND_TICK_STEP);
-
-  if (rawMax <= 0) {
-    max = TREND_TICK_STEP;
-  }
-  if (rawMin >= 0) {
-    min = -TREND_TICK_STEP;
-  }
-  if (max === min) {
-    max = TREND_TICK_STEP;
-  }
-
-  return {
-    min,
-    max
-  };
-}
-
-function scaleTrendValue(value: number) {
-  const { min: minValue, max: maxValue } = trendRange.value;
-  if (maxValue === minValue) {
-    return TREND_CHART_BOTTOM;
-  }
-  const yRange = TREND_CHART_BOTTOM - TREND_CHART_TOP;
-  return TREND_CHART_BOTTOM - ((value - minValue) / (maxValue - minValue) * yRange);
-}
-
-function buildTrendYAxisTicks(range: { min: number; max: number }) {
-  const ticks: AxisTick[] = [];
-  for (let value = range.min; value <= range.max; value += TREND_TICK_STEP) {
-    ticks.push({
-      value,
-      y: scaleTrendValue(value)
-    });
-  }
-  return ticks.reverse();
-}
-
-function buildTrendBars(points: HistoryTrendPointResponse[]) {
-  const zeroY = trendZeroY.value;
-  const slotWidth = (TREND_CHART_RIGHT - TREND_CHART_LEFT) / Math.max(points.length, 1);
-  const barWidth = Math.min(18, Math.max(10, slotWidth * 0.46));
-
-  return points.map((point, index) => {
-    const centerX = TREND_CHART_LEFT + (slotWidth * index) + (slotWidth / 2);
-    const valueY = scaleTrendValue(point.amount);
-    const y = Math.min(valueY, zeroY);
-    const height = Math.max(Math.abs(zeroY - valueY), 2);
-    const valueLabelY = point.amount >= 0 ? Math.max(y - 7, TREND_CHART_TOP + 8) : y + height + 14;
-
-    return {
-      label: point.label,
-      axisLabel: formatTrendMonth(point.label),
-      value: point.amount,
-      x: centerX - (barWidth / 2),
-      y,
-      centerX,
-      width: barWidth,
-      height,
-      valueLabelY
-    };
-  });
-}
-
-function buildCumulativeLinePoints(points: HistoryTrendPointResponse[]) {
-  const slotWidth = (TREND_CHART_RIGHT - TREND_CHART_LEFT) / Math.max(points.length, 1);
-
-  return points.map((point, index) => {
-    const value = point.cumulativeAmount;
-    const x = TREND_CHART_LEFT + (slotWidth * index) + (slotWidth / 2);
-    const y = scaleTrendValue(value);
-    const valueLabelY = y < TREND_CHART_TOP + 18 ? y + 20 : y - 10;
-
-    return {
-      label: point.label,
-      axisLabel: formatTrendMonth(point.label),
-      value,
-      x,
-      y,
-      valueLabelY
-    };
-  });
-}
-
-function formatTrendMonth(label: string) {
-  const month = Number(label.slice(5, 7));
-  return Number.isNaN(month) ? label : String(month);
-}
-
-function summaryModeLabel(mode: SummaryMode) {
-  if (mode === 'EXPENSE') {
-    return '總支出';
-  }
-  if (mode === 'INCOME') {
-    return '總收入';
-  }
-  return '總現金流';
-}
-
-function formatRangeLabel(startDate: string, endDate: string) {
-  const start = new Date(`${startDate}T00:00:00`);
-  const end = new Date(`${endDate}T00:00:00`);
-  const startMonth = start.getMonth() + 1;
-  const endMonth = end.getMonth() + 1;
-  if (start.getFullYear() === end.getFullYear() && startMonth === endMonth) {
-    return `${startMonth}月`;
-  }
-  if (start.getFullYear() === end.getFullYear()) {
-    return `${startMonth}-${endMonth}月`;
-  }
-  return `${start.getFullYear()}/${startMonth}-${end.getFullYear()}/${endMonth}`;
-}
-
-function formatDateInputValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function typeLabel(type: TransactionType) {
-  return type === 'EXPENSE' ? '支出' : '收入';
-}
-
-function formatAmount(amount: number) {
-  return new Intl.NumberFormat('zh-TW').format(amount);
-}
-
-function formatSignedCurrency(amount: number) {
-  const prefix = amount < 0 ? '-' : '';
-  return `${prefix}$${formatAmount(Math.abs(amount))}`;
-}
-
-function formatPercentage(percentage: number) {
-  return `${new Intl.NumberFormat('zh-TW', {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 0
-  }).format(percentage)}%`;
-}
-
-function truncateNote(note: string | null) {
-  if (!note) {
-    return '';
-  }
-  return note.length > 20 ? `${note.slice(0, 20)}...` : note;
 }
 
 function showMessage(value: string) {

@@ -5,6 +5,10 @@
 ## 目錄
 
 - `frontend/` 提供 Vue 3 頁面、表單、圖表與 Firebase 登入。
+- `frontend/src/` 管理畫面狀態、共用型別與 Firebase 初始化。
+- `frontend/src/api/` 處理 API 網址、請求授權標頭與錯誤訊息。
+- `frontend/src/utils/` 提供格式化、類別統計與圖表計算的純函式。
+- `frontend/tests/` 以 Vitest 驗證前端模組，不連線至 Firebase 或 Worker。
 - `worker/` 提供 Cloudflare Worker API，`worker/migrations/` 存放資料表、索引與權限的 SQL。
 - `classifier/` 提供 AI 分類服務（FastAPI、scikit-learn），負責拆句與類別預測。
 - `scripts/` 提供本機啟動與服務檢查腳本。
@@ -23,7 +27,7 @@
 
 | 目錄 | 安裝 | 本機啟動 | 檢查 | 部署 |
 | --- | --- | --- | --- | --- |
-| `frontend/` | `npm ci` | `npm run dev -- --host localhost` | `npm run build`、`npm run test:date-format` | Cloudflare Pages 自動部署 |
+| `frontend/` | `npm ci` | `npm run dev -- --host localhost` | `npm run build`、`npm test` | Cloudflare Pages 自動部署 |
 | `worker/` | `npm ci` | `npm run dev:local` | `npm run typecheck`、`npm test` | `npm run deploy` |
 | `classifier/` | `pip install -r requirements-dev.txt` | 設定與 Worker 相同的 `AI_CATEGORY_SERVICE_TOKEN` 後執行 `uvicorn main:app --reload` | `python -m unittest`、`python evaluate.py` | `gcloud run deploy` |
 

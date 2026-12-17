@@ -22,8 +22,8 @@ VITE_API_BASE_URL=
 VITE_API_PROXY_TARGET=
 ```
 
-- `VITE_FIREBASE_*` 六項皆有值時，前端才會初始化 Firebase Authentication。
-- `VITE_API_BASE_URL` 指定正式建置使用的 Worker URL，開發模式會忽略此值。
+- `VITE_FIREBASE_*` 六項皆有值時，[Firebase 模組](../frontend/src/firebase.ts)才會初始化 Firebase Authentication。
+- `VITE_API_BASE_URL` 指定正式建置使用的 Worker URL。[API 用戶端](../frontend/src/api/client.ts)依[網址設定](../frontend/src/apiConfig.ts)為 `/api/` 開頭的路徑加上此前綴，開發模式會忽略此值。
 - `VITE_API_PROXY_TARGET` 指定開發模式下 `/api/...` 的代理目標，預設為 `http://localhost:8787`。
 
 ## 3. Worker 變數

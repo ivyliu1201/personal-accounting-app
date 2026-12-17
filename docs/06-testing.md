@@ -7,15 +7,19 @@
 ```powershell
 cd frontend
 npm run build
-npm run test:date-format
+npm test
 ```
 
 ### 前端測試涵蓋範圍
 
-[測試入口](../frontend/tests/runDateFormatTest.mjs)會編譯兩個模組，再執行下列測試。
+`npm test` 使用 Vitest 執行 [frontend/tests/](../frontend/tests/) 下的 TypeScript 單元測試。
 
-- [dateFormat.test.mjs](../frontend/tests/dateFormat.test.mjs) 檢查不同日期的建立時間格式，包含時、分補零。
-- [apiConfig.test.mjs](../frontend/tests/apiConfig.test.mjs) 檢查開發模式忽略正式 API 網址，正式模式移除網址末尾的斜線。
+- [dateFormat.test.ts](../frontend/tests/dateFormat.test.ts) 檢查跨日的建立時間格式與時、分補零，預期值使用臺北時區。
+- [format.test.ts](../frontend/tests/format.test.ts) 檢查負數金額、小數百分比、備註截斷與同月、跨月、跨年的日期區間。
+- [categorySummary.test.ts](../frontend/tests/categorySummary.test.ts) 檢查收支總額為零時的結果、現金流占比四捨五入、圓餅圖分段偏移與配色循環。
+- [trendChart.test.ts](../frontend/tests/trendChart.test.ts) 檢查縱軸範圍、座標換算、負值長條的方向與最小高度，以及累積折線與刻度的對齊。
+- [apiConfig.test.ts](../frontend/tests/apiConfig.test.ts) 檢查開發模式忽略正式 API 網址，正式模式移除網址末尾的斜線。
+- [client.test.ts](../frontend/tests/client.test.ts) 模擬 Firebase 與 `fetch`，檢查 API 網址前綴、請求內容、取得 token 成功與失敗的處理，以及 JSON 解析失敗和快速新增收到 HTTP 503 時的訊息。
 
 ## 2. Worker 檢查
 

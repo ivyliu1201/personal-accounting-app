@@ -122,7 +122,7 @@ docs/       產品、架構、API、測試與部署文件
 ```powershell
 cd frontend
 npm run build
-npm run test:date-format
+npm test
 
 cd ../worker
 npm run typecheck
