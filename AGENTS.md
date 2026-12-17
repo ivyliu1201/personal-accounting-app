@@ -2,7 +2,7 @@
 
 個人記帳 Web App，使用者以 Google 帳號登入，記錄收支並查看類別分布與現金流。
 
-## 目錄地圖
+## 目錄
 
 - `frontend/` 提供 Vue 3 頁面、表單、圖表與 Firebase 登入。
 - `frontend/src/` 管理畫面狀態、共用型別與 Firebase 初始化。
