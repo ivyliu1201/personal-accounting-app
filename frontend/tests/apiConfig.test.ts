@@ -1,15 +1,14 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { resolveConfiguredApiBaseUrl } from '../.tmp-test/apiConfig.js';
+import { expect, test } from 'vitest';
+import { resolveConfiguredApiBaseUrl } from '../src/apiConfig';
 
 test('resolveConfiguredApiBaseUrl ignores production API URL in dev mode', () => {
   const apiBaseUrl = resolveConfiguredApiBaseUrl('https://deployed-api.example.test', false);
 
-  assert.equal(apiBaseUrl, '');
+  expect(apiBaseUrl).toBe('');
 });
 
 test('resolveConfiguredApiBaseUrl keeps normalized production API URL in production mode', () => {
   const apiBaseUrl = resolveConfiguredApiBaseUrl('https://deployed-api.example.test/', true);
 
-  assert.equal(apiBaseUrl, 'https://deployed-api.example.test');
+  expect(apiBaseUrl).toBe('https://deployed-api.example.test');
 });
