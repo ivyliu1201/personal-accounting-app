@@ -597,11 +597,6 @@
   </main>
 </template>
 
-<script lang="ts">
-const AI_WARMUP_INTERVAL_MS = 5 * 60 * 1000;
-let lastAiWarmupAt: number | undefined;
-</script>
-
 <script setup lang="ts">
 import { FirebaseError, initializeApp } from 'firebase/app';
 import {
@@ -936,6 +931,8 @@ const isSavingEdit = ref(false);
 const isDeleting = ref(false);
 const currentUser = ref<User | null>(null);
 const quickAddDialogOpen = ref(false);
+const AI_WARMUP_INTERVAL_MS = 5 * 60 * 1000;
+let lastAiWarmupAt: number | undefined;
 const quickAddText = ref('');
 const quickAddSuggestions = ref<QuickAddSuggestion[]>([]);
 const quickAddUnparsedItems = ref<string[]>([]);
