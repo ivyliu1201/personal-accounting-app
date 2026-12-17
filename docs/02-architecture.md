@@ -43,9 +43,10 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ## 3. 批次寫入與快速新增
 
-1. 快速新增時，前端將自然語句送到 [Worker 解析端點](03-api.md#5-ai-快速新增解析)。Worker 呼叫分類服務，從各片段解析日期，並依可用類別、個人修正與既有帳目備註調整建議。無法對應的類別列為自訂類別建議。
-2. 使用者確認預覽後，前端透過與手動新增相同的[批次端點](03-api.md#6-批次新增帳目)送出資料。Worker 先驗證整批，再逐筆取得或建立類別並寫入帳目。若中途寫入失敗，已建立的帳目仍會保留，該批不寫入回饋。
-3. 整批帳目建立成功後，Worker 才記錄建議與最終內容的差異。[回饋表](04-database.md#4-ai_quick_add_feedback)寫入失敗不會回滾已建立的帳目，避免訓練資料收集影響記帳。
+1. 登入後與開啟快速新增時，前端在背景呼叫 [Worker 預熱端點](03-api.md#post-apiaiwarmup)，5 分鐘內最多呼叫一次。Worker 驗證身分後，以 `ctx.waitUntil` 在背景向分類服務的公開端點 `GET /` 發送請求。預熱失敗不影響登入或開啟視窗。
+2. 使用者送出自然語句後，前端呼叫 [Worker 解析端點](03-api.md#post-apiaiquick-addparse)。Worker 呼叫分類服務，從各片段解析日期，並依可用類別、個人修正與既有帳目備註調整建議。無法對應的類別列為自訂類別建議。
+3. 使用者確認預覽後，前端透過與手動新增相同的[批次端點](03-api.md#6-批次新增帳目)送出資料。Worker 先驗證整批，再逐筆取得或建立類別並寫入帳目。若中途寫入失敗，已建立的帳目仍會保留，該批不寫入回饋。
+4. 整批帳目建立成功後，Worker 才記錄建議與最終內容的差異。[回饋表](04-database.md#4-ai_quick_add_feedback)寫入失敗不會回滾已建立的帳目，避免訓練資料收集影響記帳。
 
 ### AI 分類服務介面
 
@@ -58,7 +59,7 @@ Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ "text"
 | `items[]` | 每筆包含 `sourceText`、`itemText`、`amount`、`modelType`、`modelCategory`、`modelLabel`、`confidence`、`needsReview`。 |
 | `unparsedItems[]` | 未解析的文字片段。 |
 
-每次請求的逾時上限為 5 秒。
+Worker 每次呼叫分類服務最多等待 15 秒。預熱只嘗試一次，解析請求依下列規則重試。
 
 - 逾時、網路錯誤或 HTTP 5xx 時，最多共嘗試 2 次。第二次仍遇到上述錯誤時，Worker 回傳 `503`。
 - 分類服務回傳 4xx 時不重試，Worker 回傳 `500`。

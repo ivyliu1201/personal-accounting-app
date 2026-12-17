@@ -37,8 +37,8 @@
 
 | 端點 | 用途 |
 | --- | --- |
-| `GET /` | 公開健康檢查，無須 token。回傳 `message` 與 `categories`，標籤依訓練資料中首次出現的順序排列。 |
-| `POST /parse` | 以金額為邊界拆成多筆帳目並逐筆分類。Worker 只呼叫此端點。 |
+| `GET /` | 公開健康檢查，供 Worker 預熱服務，無須 token。回傳 `message` 與 `categories`，標籤依訓練資料中首次出現的順序排列。 |
+| `POST /parse` | 以金額為邊界拆成多筆帳目並逐筆分類。 |
 | `POST /predict` | 分類單句，回傳類別、信心分數與各類別分數。 |
 
 `/parse` 與 `/predict` 均要求 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。服務先驗證標頭再檢查請求內容，未通過驗證的請求一律回傳 `401`，`Bearer` 不區分大小寫。
@@ -141,15 +141,43 @@ uvicorn main:app --reload
 
 ## 7. 部署
 
-服務以 [Dockerfile](../classifier/Dockerfile) 打包。部署前先完成[訓練與評估](#5-訓練與評估)。Cloud Run 必須設定環境變數 `AI_CATEGORY_SERVICE_TOKEN`，值須與正式 Worker 相同。
+### 建置與推送映像
 
-本機容器測試沿用上一節的環境變數。下列部署範例從 Secret Manager 取得正式 token，請將 `<secret-name>` 與 `<version>` 換成 Cloud Run 服務帳戶可讀取的密鑰名稱與版本。
+先完成[訓練與評估](#5-訓練與評估)，並確認 `gcloud` 的 `bin` 目錄已加入 `PATH`，否則 Docker 找不到 `docker-credential-gcloud`。確認 `gcloud` 目前使用的專案為 `<project>`，將以下指令中的 `<project>` 與 `<commit>` 分別替換為專案 ID 與部署版本的 Git 提交雜湊值。
+
+從專案根目錄執行以下指令，設定 Docker 驗證後，使用 [Dockerfile](../classifier/Dockerfile) 在本機建置映像並推送至 Artifact Registry。
 
 ```powershell
-cd classifier
-docker build -t accounting-category-ai-api .
-docker run --rm -p 8080:8080 -e AI_CATEGORY_SERVICE_TOKEN accounting-category-ai-api
-gcloud run deploy accounting-category-ai-api --source . --region <region> --allow-unauthenticated --update-secrets="AI_CATEGORY_SERVICE_TOKEN=<secret-name>:<version>"
+gcloud auth configure-docker asia-east1-docker.pkg.dev
+$image = "asia-east1-docker.pkg.dev/<project>/classifier/accounting-category-ai-api:<commit>"
+docker build -t $image ./classifier
+docker push $image
 ```
 
-部署後將服務 URL 設為 Worker 的 `AI_CATEGORY_SERVICE_URL`，見[Worker 部署](07-deployment.md#2-worker-部署)。
+Artifact Registry 的 `classifier` 存放區依清理規則只保留最新 2 個版本。
+
+### Cloud Run 與服務憑證
+
+服務 token 存放於 Secret Manager 的 `ai-category-service-token`。Cloud Run 執行身分 `classifier-runtime` 僅對該密鑰具有 `roles/secretmanager.secretAccessor` 角色。
+
+沿用上一步的 `$image`，將 `<project>` 與 `<version>` 替換為專案 ID 與密鑰版本後執行部署。
+
+```powershell
+gcloud run deploy accounting-category-ai-api `
+  --image $image `
+  --region asia-east1 `
+  --service-account "classifier-runtime@<project>.iam.gserviceaccount.com" `
+  --set-secrets "AI_CATEGORY_SERVICE_TOKEN=ai-category-service-token:<version>" `
+  --min-instances 0 --max-instances 1 `
+  --cpu 1 --memory 512Mi --cpu-boost --timeout 30 `
+  --allow-unauthenticated
+```
+
+部署後將服務 URL 設為 Worker 的 `AI_CATEGORY_SERVICE_URL`。在 `worker/` 執行 `npx wrangler secret put AI_CATEGORY_SERVICE_TOKEN`，依提示輸入與上述密鑰版本相同的值，詳見 [Worker 部署](07-deployment.md#2-worker-部署)。
+
+### 冷啟動與費用控管
+
+Cloud Run 的最小執行個體數為 0，閒置後可縮減至零。2026-12-17 實測，閒置後首次請求約需 11 秒，暖機後約需 0.2 秒。前端在登入後與開啟快速新增時觸發[背景預熱](02-architecture.md#3-批次寫入與快速新增)，Worker 每次解析最多等待 15 秒，以涵蓋未完成預熱時的冷啟動時間。
+
+- Cloud Run 的[支出上限預算](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)為每月 NT$300。上限生效時，Google Cloud [暫停專案內的 Cloud Run 工作負載](https://docs.cloud.google.com/run/docs/configuring/billing-settings)，服務回傳 HTTP 5xx，資源保留，次月初自動恢復。上限生效前仍可能產生超額費用。
+- 全專案另設通知預算，用於追蹤整體支出。

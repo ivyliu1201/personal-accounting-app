@@ -931,6 +931,8 @@ const isSavingEdit = ref(false);
 const isDeleting = ref(false);
 const currentUser = ref<User | null>(null);
 const quickAddDialogOpen = ref(false);
+const AI_WARMUP_INTERVAL_MS = 5 * 60 * 1000;
+let lastAiWarmupAt: number | undefined;
 const quickAddText = ref('');
 const quickAddSuggestions = ref<QuickAddSuggestion[]>([]);
 const quickAddUnparsedItems = ref<string[]>([]);
@@ -1146,6 +1148,7 @@ onMounted(() => {
     onAuthStateChanged(firebaseAuth, (user) => {
       currentUser.value = user;
       if (user) {
+        warmUpAiCategoryService();
         void refreshAfterMutation();
         return;
       }
@@ -1308,11 +1311,21 @@ async function submitBatch() {
   }
 }
 
+function warmUpAiCategoryService() {
+  const now = Date.now();
+  if (lastAiWarmupAt !== undefined && now - lastAiWarmupAt < AI_WARMUP_INTERVAL_MS) {
+    return;
+  }
+  lastAiWarmupAt = now;
+  void apiFetch('/api/ai/warmup', { method: 'POST' }).catch(() => {});
+}
+
 function openQuickAddDialog() {
   if (!currentUser.value) {
     showMessage('請先登入');
     return;
   }
+  warmUpAiCategoryService();
   quickAddDialogOpen.value = true;
 }
 

@@ -122,7 +122,8 @@ export class AiCategoryServiceLoadingError extends Error {
   }
 }
 
-const AI_CATEGORY_SERVICE_TIMEOUT_MILLIS = 5_000;
+// 分類服務冷啟動實測約 11 秒，預留額外的網路傳輸時間。
+const AI_CATEGORY_SERVICE_TIMEOUT_MILLIS = 15_000;
 const AI_CATEGORY_SERVICE_MAX_ATTEMPTS = 2;
 
 export const CUSTOM_CATEGORY_VALUE = '__CUSTOM__';
@@ -198,6 +199,15 @@ export function validateQuickAddParseRequest(body: unknown): string {
   }
 
   return text;
+}
+
+export async function warmUpAiCategoryService(serviceUrl: string, fetcher: Fetcher = fetch): Promise<void> {
+  const url = `${serviceUrl.replace(/\/+$/, '')}/`;
+  try {
+    await fetchWithTimeout(url, { method: 'GET' }, fetcher);
+  } catch {
+    // 預熱失敗不影響後續解析。
+  }
 }
 
 /**

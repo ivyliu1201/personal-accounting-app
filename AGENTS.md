@@ -13,6 +13,7 @@
 ## 核心資料流
 
 - 瀏覽器 → Vue 3（Cloudflare Pages）→ `/api/...` → Cloudflare Worker → Supabase Postgres。
+- 登入或開啟快速新增 → 前端呼叫 `POST /api/ai/warmup` → Worker 驗證 Firebase 身分後在背景呼叫分類服務的公開端點 `GET /`，縮短首次解析的等待時間。
 - 快速新增 → Worker 以 Bearer token 呼叫 AI 分類服務（Cloud Run）→ 使用者確認預覽 → Worker 寫入帳目後記錄回饋。
 - Google 登入 → 前端以 `Authorization: Bearer <Firebase ID token>` 標頭傳送憑證 → Worker 驗證後以 Firebase uid 作為 `user_id` 隔離資料。
 
