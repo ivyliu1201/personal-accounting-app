@@ -10,7 +10,11 @@
        -> AI 分類服務（classifier/，Cloud Run）
 ```
 
-[Vue 前端](../frontend/src/App.vue)負責表單驗證、預覽、明細與圖表。使用者以 Google 登入後，前端透過 Firebase Web SDK 取得 ID token，依 [API 通用規則](03-api.md#1-通用規則)送出請求。
+使用者以 Google 登入後，前端透過 Firebase Web SDK 取得 ID token，依 [API 通用規則](03-api.md#1-通用規則)送出請求。
+
+- [App.vue](../frontend/src/App.vue) 監聽登入狀態，控制頁面與對話框切換，並在寫入成功後呼叫頁面公開的方法更新資料。
+- [HomeView](../frontend/src/views/HomeView.vue) 載入今日紀錄與本月統計。[HistoryView](../frontend/src/views/HistoryView.vue) 管理查詢條件、分頁、區間統計與年度趨勢。切換頁面時，Vue 的 `KeepAlive` 保留表單草稿與查詢狀態。
+- [畫面元件](../frontend/src/components/) 處理表單驗證、解析預覽、帳目寫入、明細與圖表。各表單透過 [composables](../frontend/src/composables/) 共用收支類別與提示訊息。
 
 登入驗證：
 
