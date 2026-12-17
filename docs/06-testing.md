@@ -12,7 +12,7 @@ npm test
 
 ### 前端測試涵蓋範圍
 
-`npm test` 使用 Vitest 執行 [frontend/tests/](../frontend/tests/) 下的 TypeScript 單元測試。
+`npm test` 使用 Vitest 執行 [frontend/tests/](../frontend/tests/) 下的 TypeScript 測試，只有元件測試使用 happy-dom。
 
 - [dateFormat.test.ts](../frontend/tests/dateFormat.test.ts) 檢查跨日的建立時間格式與時、分補零，預期值使用臺北時區。
 - [format.test.ts](../frontend/tests/format.test.ts) 檢查負數金額、小數百分比、備註截斷與同月、跨月、跨年的日期區間。
@@ -21,6 +21,9 @@ npm test
 - [apiConfig.test.ts](../frontend/tests/apiConfig.test.ts) 檢查開發模式忽略正式 API 網址，正式模式移除網址末尾的斜線。
 - [client.test.ts](../frontend/tests/client.test.ts) 模擬 Firebase 與 `fetch`，檢查 API 網址前綴、請求內容、取得 token 成功與失敗的處理，以及 JSON 解析失敗和快速新增收到 HTTP 503 時的訊息。
 - [warmup.test.ts](../frontend/tests/warmup.test.ts) 模擬預熱失敗，檢查五分鐘內不重送、滿五分鐘後可再次預熱。
+- [CategorySelect.test.ts](../frontend/tests/CategorySelect.test.ts) 檢查選擇自訂類別時送出的值與變更事件，以及停用自訂時的選單內容。
+- [TransactionsTable.test.ts](../frontend/tests/TransactionsTable.test.ts) 檢查編輯與刪除事件是否帶出所選帳目，以及載入中與無資料時的提示文字。
+- [QuickAddDialog.test.ts](../frontend/tests/QuickAddDialog.test.ts) 檢查解析中按取消不會關閉對話框，收到未附訊息的 HTTP 503 後會顯示重試提示並恢復取消功能。
 
 ## 2. Worker 檢查
 
