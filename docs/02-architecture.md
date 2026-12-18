@@ -54,6 +54,8 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ### AI 分類服務介面
 
+[分類服務](08-classifier.md)只負責拆句與逐筆分類，不存取資料庫，也不處理使用者類別；類別對應與個人規則由 Worker 處理。
+
 Worker 未設定 `AI_CATEGORY_SERVICE_URL` 時，解析請求回傳 `500`。服務已設定時，Worker 呼叫 `POST /parse`，請求與回應格式見[分類服務 API](08-classifier.md#3-api)。
 
 每次呼叫最多等待 15 秒。預熱只嘗試一次，解析最多嘗試 2 次。
