@@ -2,6 +2,7 @@ import { resolveConfiguredApiBaseUrl } from './config';
 import { firebaseAuth } from '../firebase';
 
 export const QUICK_ADD_SERVICE_LOADING_MESSAGE = '服務載入中，請再試一次!';
+const SERVER_ERROR_MESSAGE = '伺服器暫時無法處理，請稍後再試';
 const apiBaseUrl = resolveConfiguredApiBaseUrl(import.meta.env.VITE_API_BASE_URL, import.meta.env.PROD);
 
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
@@ -24,11 +25,10 @@ export function resolveApiInput(input: RequestInfo | URL): RequestInfo | URL {
 }
 
 export async function getErrorMessage(response: Response, fallbackMessage: string) {
-  const text = await response.text();
   if (response.status >= 400 && response.status < 500) {
     return fallbackMessage;
   }
-  return text || fallbackMessage;
+  return SERVER_ERROR_MESSAGE;
 }
 
 export async function getQuickAddParseErrorMessage(response: Response) {

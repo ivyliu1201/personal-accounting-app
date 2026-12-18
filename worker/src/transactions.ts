@@ -391,7 +391,7 @@ export function resolveSummaryDateRange(
 export function parseTrendYear(params: URLSearchParams, now = new Date()): number {
   const rawYear = params.get('year');
   if (rawYear === null || rawYear.trim() === '') {
-    return Number(now.toISOString().slice(0, 4));
+    return Number(formatAppDate(now).slice(0, 4));
   }
   const year = Number(rawYear);
   if (!Number.isInteger(year)) {

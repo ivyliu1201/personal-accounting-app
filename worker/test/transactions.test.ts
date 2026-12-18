@@ -392,6 +392,11 @@ test('summary date and trend year parsers normalize optional params', () => {
   assert.equal(parseTrendYear(new URLSearchParams({ year: '2025' }), fixedNow), 2025);
 });
 
+test('parseTrendYear defaults to the Asia Taipei year at the UTC year boundary', () => {
+  const now = new Date('2025-12-31T16:30:00Z');
+  assert.equal(parseTrendYear(new URLSearchParams(), now), 2026);
+});
+
 test('resolveSummaryDateRange uses Asia Taipei date for default month range', () => {
   assert.deepEqual(resolveSummaryDateRange(
     undefined,

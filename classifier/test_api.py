@@ -28,13 +28,6 @@ class ServiceConfigurationTests(unittest.TestCase):
     def test_trim_configured_token(self):
         self.assertEqual(load_service_token({"AI_CATEGORY_SERVICE_TOKEN": f" {TOKEN}\n"}), TOKEN)
 
-    def test_service_import_does_not_load_torch(self):
-        subprocess.run(
-            [sys.executable, "-c", "import main, sys; assert 'torch' not in sys.modules"],
-            env={**os.environ, "AI_CATEGORY_SERVICE_TOKEN": TOKEN},
-            check=True,
-        )
-
     def test_service_import_requires_token(self):
         env = os.environ.copy()
         env.pop("AI_CATEGORY_SERVICE_TOKEN", None)

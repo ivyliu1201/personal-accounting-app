@@ -33,7 +33,13 @@ test.each([
   expect(formatRangeLabel(start, end)).toBe(expected);
 });
 
-test('formatDateTime uses the same created-time format across dates', () => {
-  expect(formatDateTime('2026-05-01T01:05:00+08:00')).toBe('2026/5/1 01:05');
-  expect(formatDateTime('2026-04-30T23:10:00+08:00')).toBe('2026/4/30 23:10');
-});
+test.each(['2026-05-01T01:05:00+08:00', '2026-04-30T23:10:00+08:00'])(
+  '建立時間 %s 依本機時區顯示日期與兩位數的時、分',
+  (value) => {
+    // 瀏覽器依本機時區顯示建立時間，預期值也用同一個時間點換算，避免假設執行環境位於臺北。
+    const date = new Date(value);
+    const day = date.toLocaleDateString('zh-TW');
+    const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    expect(formatDateTime(value)).toBe(`${day} ${time}`);
+  }
+);
