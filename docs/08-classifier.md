@@ -15,19 +15,14 @@
 | [train.py](../classifier/train.py) | 驗證訓練資料、以交叉驗證選參、重訓並儲存模型。 |
 | [evaluate.py](../classifier/evaluate.py) | 計算獨立評估集指標並判定是否符合部署門檻。 |
 | [requirements.txt](../classifier/requirements.txt) | 列出服務、訓練與評估的依賴，固定使用 scikit-learn 1.6.1。 |
-| [requirements-dev.txt](../classifier/requirements-dev.txt) | 引用正式依賴並加入 FastAPI TestClient 所需的 httpx。 |
-| [test_api.py](../classifier/test_api.py) | 驗證啟動設定、存取驗證、輸入限制與 API 回應契約。 |
-| [test_parsing.py](../classifier/test_parsing.py) | 驗證拆句、金額解析與未解析片段。 |
-| [test_train.py](../classifier/test_train.py) | 驗證資料讀取、模型訓練、載入與預測。 |
-| [test_data.py](../classifier/test_data.py) | 檢查標籤衝突、資料集重疊與標籤涵蓋範圍。 |
-| [test_evaluate.py](../classifier/test_evaluate.py) | 驗證評估指標、部署門檻與結束碼。 |
+| [requirements-dev.txt](../classifier/requirements-dev.txt) | 引用正式依賴並列出測試用戶端套件 `httpx`。 |
 | `training_data.csv` | 訓練與選參資料。 |
 | `evaluation_data.csv` | 獨立評估資料。 |
 | `transaction_classifier.joblib` | 部署時一併打包的模型，包含分類管線、標籤清單與 scikit-learn 版本。 |
 
 ## 2. 模型
 
-分類器以 `type::category` 作為預測標籤。在同一批 149 筆獨立評估資料的模型比較中，邏輯迴歸的正確率為 87.92%，高於原 PyTorch 搭配 embedding 的 81.88%。免確認錯誤率也由 4.70% 降至 0.67%，因此採用邏輯迴歸。
+分類器以 `type::category` 作為預測標籤。選型時，邏輯迴歸優於原 PyTorch embedding 方案。
 
 - `model.normalize_text` 去除首尾空白並合併連續空白。TF-IDF 向量化器擷取連續 1 至 4 個字元的 n-gram，並以次線性詞頻計算特徵權重。
 - `GridSearchCV` 以分層三折交叉驗證比較邏輯迴歸的 `C` 值 1、10、100。分折前打散資料，隨機種子固定為 42。每折只用該折的訓練資料建立 TF-IDF 詞彙，選出平均 macro-F1 最高的參數後，再以全部訓練資料重訓。
@@ -110,9 +105,20 @@ python evaluate.py
 ```
 
 - `train.py` 預設讀取 `training_data.csv`，輸出 `transaction_classifier.joblib`，並列印選出的 `C` 與交叉驗證 macro-F1。可用 `--data` 與 `--output` 指定路徑。
-- `test_data.py` 檢查正規化後的同一訓練文字只有一個標籤，且訓練集與評估集的文字不重疊。評估集須涵蓋相同的標籤，每個標籤至少 5 筆。
 - `evaluate.py` 預設讀取 `evaluation_data.csv`（欄位為 `text,expected_type,expected_category`）與上述模型檔，可用 `--data` 與 `--model` 指定路徑。評估直接呼叫預測器。
 - 服務啟動與評估載入模型時，若模型記錄的 scikit-learn 版本與執行環境不同，立即停止並列出兩個版本號。
+
+### 單元測試涵蓋範圍
+
+| 測試檔 | 驗證內容 |
+| --- | --- |
+| [test_api.py](../classifier/test_api.py) | 公開健康檢查、先於請求內容的 Bearer 驗證、文字長度、預測失敗與正式模型回應契約。子行程驗證缺少 token 時啟動失敗。測試自行提供範例 token。 |
+| [test_parsing.py](../classifier/test_parsing.py) | 中文拆句、金額與小數、分隔符號及未解析片段。 |
+| [test_train.py](../classifier/test_train.py) | 資料格式與重複列、模型訓練與載入、標籤順序、版本檢查及信心門檻。 |
+| [test_data.py](../classifier/test_data.py) | 正規化後的同一訓練文字只有一個標籤，訓練集與評估集文字不重疊，兩者標籤一致且每個標籤至少有 5 筆評估資料。 |
+| [test_evaluate.py](../classifier/test_evaluate.py) | 評估指標、空輸入、筆數不符、部署門檻邊界與未達標時的結束碼。 |
+
+### 評估指標與部署門檻
 
 評估輸出包含總筆數、正確筆數、下列指標、各標籤命中率，以及錯誤與低信心案例。
 
@@ -129,7 +135,7 @@ python evaluate.py
 
 ## 6. 本機啟動
 
-先安裝開發依賴，將下列範例值換成[本機 Worker](05-development.md#3-worker-變數) 的 `AI_CATEGORY_SERVICE_TOKEN`。分類服務啟動時會去除 token 首尾空白，若變數未設定或去除空白後為空，啟動會失敗並指出變數名稱。
+先依[第 5 節](#5-訓練與評估)安裝開發依賴，將下列範例值換成[本機 Worker](05-development.md#3-worker-變數) 的 `AI_CATEGORY_SERVICE_TOKEN`。分類服務啟動時會去除 token 首尾空白，若變數未設定或去除空白後為空，啟動會失敗並指出變數名稱。
 
 ```powershell
 cd classifier
@@ -137,7 +143,7 @@ $env:AI_CATEGORY_SERVICE_TOKEN = "local-test-token"
 uvicorn main:app --reload
 ```
 
-服務在 `http://127.0.0.1:8000` 啟動，`/docs` 提供 Swagger UI。本機 Worker 的 `AI_CATEGORY_SERVICE_URL` 設為此網址即可使用快速新增，見[Worker 變數](05-development.md#3-worker-變數)。
+服務在 `http://127.0.0.1:8000` 啟動，`/docs` 提供 Swagger UI。本機串接方式見[Worker 變數](05-development.md#3-worker-變數)。
 
 ## 7. 部署
 
@@ -173,11 +179,11 @@ gcloud run deploy accounting-category-ai-api `
   --allow-unauthenticated
 ```
 
-部署後將服務 URL 設為 Worker 的 `AI_CATEGORY_SERVICE_URL`。在 `worker/` 執行 `npx wrangler secret put AI_CATEGORY_SERVICE_TOKEN`，依提示輸入與上述密鑰版本相同的值，詳見 [Worker 部署](07-deployment.md#2-worker-部署)。
+部署後依[Worker 部署步驟](07-deployment.md#3-worker-部署)設定服務網址與憑證。
 
 ### 冷啟動與費用控管
 
-Cloud Run 的最小執行個體數為 0，閒置後可縮減至零。2026-12-17 實測，閒置後首次請求約需 11 秒，暖機後約需 0.2 秒。前端在登入後與開啟快速新增時觸發[背景預熱](02-architecture.md#3-批次寫入與快速新增)，Worker 每次解析最多等待 15 秒，以涵蓋未完成預熱時的冷啟動時間。
+Cloud Run 的最小執行個體數為 0，閒置後可縮減至零。2026-12-17 實測，閒置後首次請求約需 11 秒，暖機後約需 0.2 秒。前端在登入後與開啟快速新增時觸發[背景預熱](02-architecture.md#3-批次寫入與快速新增)，解析時的逾時與重試規則見[AI 分類服務介面](02-architecture.md#ai-分類服務介面)。
 
 - Cloud Run 的[支出上限預算](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)為每月 NT$300。上限生效時，Google Cloud [暫停專案內的 Cloud Run 工作負載](https://docs.cloud.google.com/run/docs/configuring/billing-settings)，服務回傳 HTTP 5xx，資源保留，次月初自動恢復。上限生效前仍可能產生超額費用。
 - 全專案另設通知預算，用於追蹤整體支出。

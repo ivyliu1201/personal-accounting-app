@@ -39,9 +39,9 @@
 | [auth.ts](../worker/src/auth.ts) | 以 Firebase 公開金鑰驗證簽章，核對簽發者、受眾、uid 與電子郵件。 |
 | [db.ts](../worker/src/db.ts) | 以 Worker 的服務密鑰建立 Supabase 用戶端。 |
 | [categories.ts](../worker/src/categories.ts) | 合併預設與個人類別，依使用次數排序。 |
-| [transactions.ts](../worker/src/transactions.ts) | 驗證帳目、查找或建立類別、讀寫帳目、彙總收支與趨勢。 |
-| [aiQuickAdd.ts](../worker/src/aiQuickAdd.ts) | 呼叫分類服務、解析日期、對應類別並產生預覽。 |
-| [aiFeedback.ts](../worker/src/aiFeedback.ts) | 比對建議與最終帳目，組成回饋資料。 |
+| [transactions.ts](../worker/src/transactions.ts) | 驗證與讀寫帳目、查找或建立類別、彙總收支與趨勢。整批新增成功後寫入 AI 回饋列，刪除帳目前先刪除對應的回饋列。 |
+| [aiQuickAdd.ts](../worker/src/aiQuickAdd.ts) | 預熱與呼叫分類服務，解析日期、對應類別並產生預覽。載入使用者最近 50 筆修正回饋與最近 50 筆帳目的備註，合併內建規則後，依各收支類型的可用類別篩選個人規則。 |
+| [aiFeedback.ts](../worker/src/aiFeedback.ts) | 依建議與最終帳目的比對結果組成回饋列。 |
 
 Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔離規則](04-database.md#6-資料隔離)。
 
@@ -54,18 +54,12 @@ Worker 以驗證後的 Firebase uid 限制個人資料存取，詳見[資料隔�
 
 ### AI 分類服務介面
 
-[分類服務](08-classifier.md)是 `classifier/` 中的 FastAPI 服務，依金額將自然語句拆成帳目，再以 scikit-learn 邏輯迴歸模型逐筆分類，不存取資料庫，也不處理使用者類別。
+Worker 未設定 `AI_CATEGORY_SERVICE_URL` 時，解析請求回傳 `500`。服務已設定時，Worker 呼叫 `POST /parse`，請求與回應格式見[分類服務 API](08-classifier.md#3-api)。
 
-Worker 呼叫 `POST {AI_CATEGORY_SERVICE_URL}/parse`，以 JSON 傳送 `{ "text": "..." }`，並須附上 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。若 Worker 未設定 `AI_CATEGORY_SERVICE_TOKEN` 或其值與分類服務不符，分類服務會回傳 `401`。
+每次呼叫最多等待 15 秒。預熱只嘗試一次，解析最多嘗試 2 次。
 
-| 回應欄位 | 內容 |
+| 分類服務回應或錯誤 | Worker 解析端點的處理 |
 | --- | --- |
-| `items[]` | 每筆包含 `sourceText`、`itemText`、`amount`、`modelType`、`modelCategory`、`modelLabel`、`confidence`、`needsReview`。 |
-| `unparsedItems[]` | 未解析的文字片段。 |
-
-Worker 每次呼叫分類服務最多等待 15 秒。預熱只嘗試一次，解析請求依下列規則重試。
-
-- 逾時、網路錯誤或 HTTP 5xx 時，最多共嘗試 2 次。第二次仍遇到上述錯誤時，Worker 回傳 `503`。
-- 分類服務回傳 4xx 時不重試，Worker 回傳 `500`。
-
-模型、訓練、評估與部署見[AI 分類服務](08-classifier.md)。
+| 成功 | 將分類結果轉為帳目預覽，回傳 `200`。 |
+| 逾時、網路錯誤或 HTTP 5xx | 首次失敗後重試一次，第二次仍遇到這類錯誤時回傳 `503`。 |
+| HTTP 4xx（含憑證缺漏或不符的 `401`） | 不重試，回傳 `500`。 |

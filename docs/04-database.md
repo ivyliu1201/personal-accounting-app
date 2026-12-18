@@ -42,30 +42,36 @@ Supabase Postgres 包含三張主要資料表。
 
 此表將快速新增建議與最終帳目關聯，供個人類別修正與訓練資料篩選使用。
 
-- `id`：主鍵。
-- `user_id`：擁有者的 Firebase uid。
-- `transaction_id` 為 `uuid` 外鍵，參照 `accounting_transactions.id`。
-- `quick_add_session_id`：同一次快速新增流程的 session ID。
-- `quick_add_input_text`：使用者原始快速新增輸入文字。
-- `feedback_type` 記錄下表所列的比對結果。
-- `suggestion_id` 是 AI 建議 ID，沒有建議時為 `null`。
-- `source_text`：AI 建議來源文字片段。
-- `item_text`：AI 建議的項目文字。
-- `model_label`：AI 模型輸出的原始標籤。
-- `model_type`：AI 模型判斷的類型。
-- `model_category`：AI 模型判斷的類別。
-- `mapped_type`：Worker 對應到記帳系統後的類型。
-- `mapped_category_name`：Worker 對應到記帳系統後的類別。
-- `final_type`：使用者最後送出的類型。
-- `final_category`：使用者最後送出的類別。
-- `final_amount`：使用者最後送出的金額。
-- `final_transaction_date`：使用者最後送出的帳目日期。
-- `final_note`：使用者最後送出的備註。
-- `confidence`：AI 建議信心分數。
-- `needs_review`：AI 建議是否需要使用者確認。
-- `date_source`：日期來源，例如相對日期、明確日期或預設今天。
-- `mapping_source`：類別映射來源，例如使用者映射、全域映射、完全相符或建議自訂類別。
-- `created_at`：回饋建立時間。
+所有欄位均未宣告 `DEFAULT`。可為 `null` 的欄位省略時預設為 `null`，其餘欄位須提供值。
+
+| 欄位 | 型別 | 可為 `null` | 說明與約束 |
+| --- | --- | --- | --- |
+| `id` | `uuid` | 否 | 主鍵。 |
+| `user_id` | `text` | 否 | 擁有者的 Firebase uid。 |
+| `transaction_id` | `uuid` | 否 | 外鍵參照 `accounting_transactions.id`，`ON DELETE CASCADE` 連帶刪除回饋。 |
+| `quick_add_session_id` | `text` | 是 | 同一次快速新增的識別碼。 |
+| `quick_add_input_text` | `text` | 是 | 使用者輸入的原始文字。 |
+| `feedback_type` | `text` | 否 | `CHECK` 限下表所列的三種比對結果。 |
+| `suggestion_id` | `text` | 是 | AI 建議識別碼。 |
+| `source_text` | `text` | 是 | 建議來源片段。 |
+| `item_text` | `text` | 是 | 建議的項目文字。 |
+| `model_label` | `text` | 是 | 模型輸出的組合標籤。 |
+| `model_type` | `text` | 是 | 模型判斷的類型。`CHECK` 限 `null`、`INCOME` 或 `EXPENSE`。 |
+| `model_category` | `text` | 是 | 模型判斷的類別。 |
+| `mapped_type` | `text` | 是 | Worker 對應後的類型。`CHECK` 限 `null`、`INCOME` 或 `EXPENSE`。 |
+| `mapped_category_name` | `text` | 是 | Worker 對應後的類別名稱。 |
+| `final_type` | `text` | 否 | 最終類型。`CHECK` 限 `INCOME` 或 `EXPENSE`。 |
+| `final_category` | `text` | 否 | 最終類別名稱。 |
+| `final_amount` | `numeric` | 否 | 最終金額。`CHECK` 要求大於 0。 |
+| `final_transaction_date` | `date` | 否 | 最終帳目日期。 |
+| `final_note` | `text` | 是 | 最終備註。 |
+| `confidence` | `numeric` | 是 | 模型信心分數。`CHECK` 限 `null` 或 0 至 1（含兩端）。 |
+| `needs_review` | `boolean` | 是 | 建議是否需要使用者確認。 |
+| `date_source` | `text` | 是 | 日期來源，對應 `dateSource`。 |
+| `mapping_source` | `text` | 是 | 類別來源，對應 `mappingSource`。 |
+| `created_at` | `timestamp with time zone` | 否 | 回饋建立時間。 |
+
+日期與類別來源代碼見[解析回應欄位](03-api.md#解析回應欄位)。
 
 [回饋比對邏輯](../worker/src/aiFeedback.ts)依每列的 `aiSuggestion` 與整批的 `quickAddSessionId` 決定是否記錄。
 
@@ -75,11 +81,11 @@ Supabase Postgres 包含三張主要資料表。
 | `corrected` | 有建議，但上述欄位至少有一項不同。 |
 | `missed_by_ai` | 有 `quickAddSessionId`，該列沒有 `aiSuggestion`。 |
 
-未附 `aiSuggestion` 與 `quickAddSessionId` 的手動新增列不產生回饋。後續解析會讀取同一使用者最近 50 筆修正回饋，作為個人類別規則的來源。
+未附 `aiSuggestion` 與 `quickAddSessionId` 的手動新增列不產生回饋。
 
 ## 5. 預設類別
 
-[產品規格第 10 節](01-product-spec.md#10-類別)列出 8 個支出類別與 2 個收入類別。初始資料由 `0001` 建立。
+[產品規格第 9 節](01-product-spec.md#9-類別)列出 8 個支出類別與 2 個收入類別。初始資料由 `0001` 建立。
 
 ## 6. 資料隔離
 
@@ -103,3 +109,15 @@ Worker 使用 Supabase 的 `service_role` 存取資料。這個角色具備 `BYP
 | [0005](../worker/migrations/0005_enable_ai_feedback_rls.sql) | 對快速新增回饋表啟用並強制執行 RLS。 |
 
 在空白 Supabase 專案依序於 SQL Editor 執行 `0001`–`0005` 即可建立完整 schema。
+
+## 8. 索引
+
+下表列出 migration 明確建立的五個索引，主鍵與唯一約束產生的索引另計。
+
+| 來源 | 索引 | 欄位與順序 | 用途 |
+| --- | --- | --- | --- |
+| `0001` | `idx_transactions_user_created_at` | `user_id, created_at DESC` | 依使用者查詢最近建立的帳目。 |
+| `0001` | `idx_transactions_user_date` | `user_id, transaction_date DESC` | 依使用者與帳目日期篩選明細及統計區間。 |
+| `0002` | `idx_ai_feedback_user_created_at` | `user_id, created_at DESC` | 依使用者查詢最近建立的回饋。 |
+| `0002` | `idx_ai_feedback_transaction` | `transaction_id` | 查找或刪除帳目關聯的回饋。 |
+| `0002` | `idx_ai_feedback_session` | `quick_add_session_id` | 查詢同一次快速新增的回饋。 |

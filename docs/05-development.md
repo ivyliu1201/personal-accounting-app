@@ -19,20 +19,20 @@ VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_API_BASE_URL=
-VITE_API_PROXY_TARGET=
+VITE_API_PROXY_TARGET=http://localhost:8787
 ```
 
 - `VITE_FIREBASE_*` 六項皆有值時，[Firebase 模組](../frontend/src/firebase.ts)才會初始化 Firebase Authentication。
-- `VITE_API_BASE_URL` 指定正式建置使用的 Worker URL。[API 用戶端](../frontend/src/api/client.ts)依[網址設定](../frontend/src/apiConfig.ts)為 `/api/` 開頭的路徑加上此前綴，開發模式會忽略此值。
-- `VITE_API_PROXY_TARGET` 指定開發模式下 `/api/...` 的代理目標，預設為 `http://localhost:8787`。
+- `VITE_API_BASE_URL` 指定正式建置使用的 Worker URL。[API 用戶端](../frontend/src/api/client.ts)依[網址設定](../frontend/src/api/config.ts)為 `/api/` 開頭的路徑加上此前綴，開發模式會忽略此值。
+- `VITE_API_PROXY_TARGET` 指定開發模式下 `/api/...` 的代理目標，留空或未設定時預設 `http://localhost:8787`。
 
 ## 3. Worker 變數
 
 - `FIREBASE_PROJECT_ID` 用於驗證 Firebase ID token 的簽發者與受眾。若未設定，Worker 會改用 `VITE_FIREBASE_PROJECT_ID`。
 - `SUPABASE_URL` 與 `SUPABASE_SERVICE_ROLE_KEY` 是建立 Supabase 用戶端的必要設定，後者為密鑰。
 - `APP_CORS_ALLOWED_ORIGINS` 是以逗號分隔的前端來源清單。未設定或來源未列入時，Worker 不回傳允許跨來源存取的標頭。
-- `AI_CATEGORY_SERVICE_URL` 指定 AI 分類服務網址，啟用快速新增時必填。
-- `AI_CATEGORY_SERVICE_TOKEN` 在啟用快速新增時必填，值須與分類服務的同名環境變數相同。傳送方式見[AI 分類服務介面](02-architecture.md#ai-分類服務介面)。
+- `AI_CATEGORY_SERVICE_URL` 指定 AI 分類服務網址，啟用快速新增時必填。本機服務預設為 `http://127.0.0.1:8000`。
+- `AI_CATEGORY_SERVICE_TOKEN` 在啟用快速新增時必填，值須與分類服務的同名環境變數相同。傳送方式見[分類服務 API](08-classifier.md#3-api)。
 
 ## 4. 安裝依賴
 
@@ -67,7 +67,6 @@ npm run dev:local
 
 ```powershell
 cd frontend
-$env:VITE_API_PROXY_TARGET='http://localhost:8787'
 npm run dev -- --host localhost
 ```
 
