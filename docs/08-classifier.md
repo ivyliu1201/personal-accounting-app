@@ -9,7 +9,7 @@
 | [main.py](../classifier/main.py) | 載入預測器與服務 token，建立供 Uvicorn 啟動的應用程式。 |
 | [api.py](../classifier/api.py) | 定義 FastAPI 路由與請求模型，驗證請求、逐筆呼叫預測器並組成回應。 |
 | [auth.py](../classifier/auth.py) | 讀取必要的環境變數，以 `secrets.compare_digest` 比對 Bearer token。 |
-| [parsing.py](../classifier/parsing.py) | 拆分帳目、解析金額並保留未解析的文字片段。 |
+| [parsing.py](../classifier/parsing.py) | 拆分帳目、解析金額，保留明確日期給 Worker，並列出未解析的文字片段。 |
 | [model.py](../classifier/model.py) | 定義文字正規化、標籤格式、信心門檻與分類模型。 |
 | [predictor.py](../classifier/predictor.py) | 載入模型、檢查版本，回傳單筆預測與各標籤機率。 |
 | [train.py](../classifier/train.py) | 驗證訓練資料、以交叉驗證選參、重訓並儲存模型。 |
@@ -33,7 +33,7 @@
 | 端點 | 用途 |
 | --- | --- |
 | `GET /` | 公開健康檢查，供 Worker 預熱服務，無須 token。回傳 `message` 與 `categories`，標籤依訓練資料中首次出現的順序排列。 |
-| `POST /parse` | 以金額為邊界拆成多筆帳目並逐筆分類。 |
+| `POST /parse` | 以金額為邊界拆句並逐筆分類。`M/D`、`M-D`、`YYYY/M/D`、`YYYY-M-D` 格式的日期不視為金額，歸入下一個金額所屬的帳目。 |
 | `POST /predict` | 分類單句，回傳類別、信心分數與各類別分數。 |
 
 `/parse` 與 `/predict` 均要求 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。服務先驗證標頭再檢查請求內容，未通過驗證的請求一律回傳 `401`，`Bearer` 不區分大小寫。
@@ -45,10 +45,10 @@
 
 ```json
 {
-  "text": "早餐吃100",
+  "text": "12/1早餐吃100",
   "items": [
     {
-      "sourceText": "早餐吃100",
+      "sourceText": "12/1早餐吃100",
       "itemText": "早餐吃",
       "amount": 100,
       "modelType": "EXPENSE",
@@ -63,7 +63,9 @@
 }
 ```
 
-- 沒有金額的文字片段列入 `unparsedItems`，Worker 不會自動帶入。
+- `sourceText` 由清理後的描述與金額組成，保留明確日期的原始位置與寫法，供 Worker 解析。描述以數字結尾時，金額前加一個空白，例如 `午餐 12/1 100`。
+- `itemText` 是移除明確日期並清理後的描述，作為模型輸入。相對日期詞仍保留。只有明確日期和金額時（例如 `12/1 100`），仍回傳該筆帳目，`itemText` 為空字串。
+- 結尾沒有金額的片段列入 `unparsedItems`，其中的日期保留原文，Worker 不會自動帶入。
 - 每筆帳目均保留 `/predict` 的欄位（`text`、`type`、`category`、`label`、`confidence`、`needs_review`、`scores`、`source`）。`source` 固定為 `model`。
 
 ## 4. 訓練資料與分類邊界
@@ -112,8 +114,8 @@ python evaluate.py
 
 | 測試檔 | 驗證內容 |
 | --- | --- |
-| [test_api.py](../classifier/test_api.py) | 公開健康檢查、先於請求內容的 Bearer 驗證、文字長度、預測失敗與正式模型回應契約。子行程驗證缺少 token 時啟動失敗。測試自行提供範例 token。 |
-| [test_parsing.py](../classifier/test_parsing.py) | 中文拆句、金額與小數、分隔符號及未解析片段。 |
+| [test_api.py](../classifier/test_api.py) | 公開健康檢查、先於請求內容的 Bearer 驗證、文字長度、含日期的片段原文與模型輸入、預測失敗及正式模型回應契約。子行程驗證缺少 token 時啟動失敗。測試自行提供範例 token。 |
+| [test_parsing.py](../classifier/test_parsing.py) | 中文拆句、金額與小數、分隔符號、明確日期的歸屬與保留、日期與金額間的空白、空白描述及未解析片段。 |
 | [test_train.py](../classifier/test_train.py) | 資料格式與重複列、模型訓練與載入、標籤順序、版本檢查及信心門檻。 |
 | [test_data.py](../classifier/test_data.py) | 正規化後的同一訓練文字只有一個標籤，訓練集與評估集文字不重疊，兩者標籤一致且每個標籤至少有 5 筆評估資料。 |
 | [test_evaluate.py](../classifier/test_evaluate.py) | 評估指標、空輸入、筆數不符、部署門檻邊界與未達標時的結束碼。 |
