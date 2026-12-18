@@ -114,6 +114,16 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(extra.json(), original.json())
         self.assertEqual(self.predictor.predict.call_args_list, [call("早餐"), call("早餐")])
 
+    def test_parse_preserves_date_in_source_only(self):
+        response = self.client.post("/parse", headers=HEADERS, json={"text": "12/1唱歌400"})
+
+        self.assertEqual(response.status_code, 200)
+        items = response.json()["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["sourceText"], "12/1唱歌400")
+        self.assertEqual(items[0]["itemText"], "唱歌")
+        self.predictor.predict.assert_called_once_with("唱歌")
+
     def test_parse_stops_when_prediction_fails(self):
         self.predictor.predict.side_effect = [self.predictor.predict.return_value, RuntimeError("預測失敗")]
         with self.assertRaisesRegex(RuntimeError, "預測失敗"):
