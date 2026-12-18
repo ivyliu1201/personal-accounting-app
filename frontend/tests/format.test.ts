@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   formatAmount,
+  formatDateTime,
   formatPercentage,
   formatRangeLabel,
   formatSignedCurrency,
@@ -30,4 +31,9 @@ test.each([
   ['2025-12-01', '2026-01-31', '2025/12-2026/1']
 ])('日期區間 %s 至 %s 顯示為 %s', (start, end, expected) => {
   expect(formatRangeLabel(start, end)).toBe(expected);
+});
+
+test('formatDateTime uses the same created-time format across dates', () => {
+  expect(formatDateTime('2026-05-01T01:05:00+08:00')).toBe('2026/5/1 01:05');
+  expect(formatDateTime('2026-04-30T23:10:00+08:00')).toBe('2026/4/30 23:10');
 });

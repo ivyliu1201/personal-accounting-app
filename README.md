@@ -20,7 +20,7 @@
 [正式網站](https://personal-accounting-frontend.pages.dev/) 使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
 
 <p align="center">
-  <img src="./個人記帳的瀏覽圖.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
+  <img src="./docs/images/history-page.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
 </p>
 
 歷史查看頁可檢視明細、類別圓餅圖與年度現金流趨勢。
@@ -113,7 +113,6 @@ AI 快速新增由 Worker 呼叫 AI 分類服務解析文字；帳目新增成�
 frontend/   Vue 3 前端應用
 worker/     Cloudflare Worker API
 classifier/ AI 分類服務（FastAPI、scikit-learn）
-scripts/    本機啟動與檢查腳本
 docs/       產品、架構、API、測試與部署文件
 ```
 

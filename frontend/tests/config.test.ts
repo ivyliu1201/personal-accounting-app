@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { resolveConfiguredApiBaseUrl } from '../src/apiConfig';
+import { resolveConfiguredApiBaseUrl } from '../src/api/config';
 
 test('resolveConfiguredApiBaseUrl ignores production API URL in dev mode', () => {
   const apiBaseUrl = resolveConfiguredApiBaseUrl('https://deployed-api.example.test', false);

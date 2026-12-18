@@ -29,6 +29,16 @@ export function formatRangeLabel(startDate: string, endDate: string) {
   return `${start.getFullYear()}/${startMonth}-${end.getFullYear()}/${endMonth}`;
 }
 
+export function formatDateTime(value: string) {
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}/${month}/${day} ${hours}:${minutes}`;
+}
+
 export function formatDateInputValue(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

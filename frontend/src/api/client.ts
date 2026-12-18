@@ -1,4 +1,4 @@
-import { resolveConfiguredApiBaseUrl } from '../apiConfig';
+import { resolveConfiguredApiBaseUrl } from './config';
 import { firebaseAuth } from '../firebase';
 
 export const QUICK_ADD_SERVICE_LOADING_MESSAGE = '服務載入中，請再試一次!';

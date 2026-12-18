@@ -8,7 +8,7 @@ import {
 
 const { getIdToken } = vi.hoisted(() => ({ getIdToken: vi.fn() }));
 vi.mock('../src/firebase', () => ({ firebaseAuth: { currentUser: { getIdToken } } }));
-vi.mock('../src/apiConfig', () => ({ resolveConfiguredApiBaseUrl: () => 'https://api.example.test' }));
+vi.mock('../src/api/config', () => ({ resolveConfiguredApiBaseUrl: () => 'https://api.example.test' }));
 
 afterEach(() => {
   vi.unstubAllGlobals();

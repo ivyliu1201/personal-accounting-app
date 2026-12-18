@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { formatDateTime } from '../dateFormat';
 import type { TransactionResponse } from '../types';
-import { formatAmount, truncateNote, typeLabel } from '../utils/format';
+import { formatAmount, formatDateTime, truncateNote, typeLabel } from '../utils/format';
 
 defineProps<{
   transactions: TransactionResponse[];
