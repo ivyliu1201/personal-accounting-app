@@ -123,29 +123,6 @@ export async function listCategorySummaries(
     }));
 }
 
-export async function listHistoryTrend(
-  supabase: SupabaseClient,
-  user: AuthenticatedUser,
-  type: TransactionType,
-  startDate: string,
-  endDate: string
-): Promise<HistoryTrendPointResponse[]> {
-  const sameMonth = startDate.slice(0, 7) === endDate.slice(0, 7);
-  const transactions = await selectTransactions(supabase, user, {
-    type,
-    startDate,
-    endDate
-  });
-  const amountByLabel = new Map<string, number>();
-  for (const row of transactions) {
-    const label = sameMonth ? row.transaction_date : row.transaction_date.slice(0, 7);
-    amountByLabel.set(label, (amountByLabel.get(label) ?? 0) + Number(row.amount));
-  }
-  return buildCumulativeTrend([...amountByLabel.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([label, amount]) => ({ label, amount })));
-}
-
 export async function listAnnualCashFlowTrend(
   supabase: SupabaseClient,
   user: AuthenticatedUser,
@@ -437,14 +414,6 @@ function transactionRowToResponse(row: TransactionJoinRow): TransactionResponse 
     note: row.note,
     createdAt: row.created_at
   };
-}
-
-function buildCumulativeTrend(rows: Array<{ label: string; amount: number }>): HistoryTrendPointResponse[] {
-  let cumulativeAmount = 0;
-  return rows.map((row) => {
-    cumulativeAmount += row.amount;
-    return { label: row.label, amount: row.amount, cumulativeAmount };
-  });
 }
 
 function calculatePercentage(amount: number, totalAmount: number): number {

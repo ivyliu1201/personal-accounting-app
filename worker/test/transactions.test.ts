@@ -5,7 +5,6 @@ import {
   deleteTransaction,
   listAnnualCashFlowTrend,
   listCategorySummaries,
-  listHistoryTrend,
   listHistoryTransactions,
   listRecentTransactions,
   parseHistoryPage,
@@ -727,41 +726,6 @@ test('listCategorySummaries returns category totals and percentages', async () =
   assert.deepEqual(summaries, [
     { categoryName: '飲食', amount: 150, percentage: 75 },
     { categoryName: '交通', amount: 50, percentage: 25 }
-  ]);
-});
-
-test('listHistoryTrend returns daily or monthly cumulative amounts', async () => {
-  const database = new FakeSupabaseDatabase(createDefaultCategories());
-  database.transactions.push(
-    createFakeTransaction('day-1', 'firebase-user-1', 'EXPENSE', '2026-04-01', 100, 'default-food'),
-    createFakeTransaction('day-2', 'firebase-user-1', 'EXPENSE', '2026-04-01', 50, 'default-transit'),
-    createFakeTransaction('day-3', 'firebase-user-1', 'EXPENSE', '2026-04-03', 70, 'default-food'),
-    createFakeTransaction('month-1', 'firebase-user-1', 'EXPENSE', '2026-03-01', 30, 'default-food'),
-    createFakeTransaction('income-hidden', 'firebase-user-1', 'INCOME', '2026-04-03', 1000, 'default-salary')
-  );
-
-  const dailyTrend = await listHistoryTrend(
-    database as unknown as SupabaseClient,
-    user,
-    'EXPENSE',
-    '2026-04-01',
-    '2026-04-30'
-  );
-  assert.deepEqual(dailyTrend, [
-    { label: '2026-04-01', amount: 150, cumulativeAmount: 150 },
-    { label: '2026-04-03', amount: 70, cumulativeAmount: 220 }
-  ]);
-
-  const monthlyTrend = await listHistoryTrend(
-    database as unknown as SupabaseClient,
-    user,
-    'EXPENSE',
-    '2026-03-01',
-    '2026-04-30'
-  );
-  assert.deepEqual(monthlyTrend, [
-    { label: '2026-03', amount: 30, cumulativeAmount: 30 },
-    { label: '2026-04', amount: 220, cumulativeAmount: 250 }
   ]);
 });
 
