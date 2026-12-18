@@ -39,7 +39,7 @@
 `/parse` 與 `/predict` 均要求 `Authorization: Bearer <AI_CATEGORY_SERVICE_TOKEN>`。服務先驗證標頭再檢查請求內容，未通過驗證的請求一律回傳 `401`，`Bearer` 不區分大小寫。
 
 - `401` 表示缺少標頭、驗證方式不是 Bearer、缺少 token 或 token 不符。回應內容為 `{"detail": "Unauthorized"}`，並附上 `WWW-Authenticate: Bearer`。
-- 請求須為 JSON `{ "text": "..." }`，額外欄位會被忽略。缺少 `text`、值非字串，或去除首尾空白後長度不在 1 至 1000 字之間時，回傳 `422`。
+- 請求須為 JSON `{ "text": "..." }`，額外欄位會被忽略。缺少 `text`、值非字串，或去除首尾空白後長度不在 1 至 1000 字之間時，回傳 `422`。請求本文不是有效的 JSON 時，FastAPI 在驗證標頭之前就回傳 `400`。
 
 以下節錄 `/parse` 的回應欄位。
 
