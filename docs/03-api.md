@@ -78,7 +78,7 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
 
 ### `POST /api/ai/quick-add/parse`
 
-將自然語句解析為可編輯的帳目預覽。`text` 去除首尾空白後長度須為 1 至 1000 字元。
+將自然語句解析為可編輯的帳目預覽。Worker 驗證使用者並讀取 JSON 後，先檢查 `AI_CATEGORY_SERVICE_URL`，未設定或僅含空白時回傳 `500`。接著驗證 `text`，去除首尾空白後長度須為 1 至 1000 字元，否則回傳 `400`。
 
 請求範例
 
@@ -120,9 +120,18 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
 }
 ```
 
-- 未指定日期時，`transactionDate` 預設為臺北當日。
-- `modelType`、`modelCategory`、`modelLabel` 保留模型判斷。`mappedType`、`mappedCategoryName` 是 Worker 對應後的類型與類別名稱。
-- `unparsedItems` 列出未納入建議的文字片段。
+#### 解析回應欄位
+
+`unparsedItems` 列出未納入建議的文字片段。`suggestions` 中每筆建議的類別與日期欄位如下。
+
+| 欄位 | 值與意義 |
+| --- | --- |
+| `modelType`、`modelCategory`、`modelLabel` | 模型判斷的收支類型、類別與組合標籤。 |
+| `mappingSource` | `user_mapping` 套用個人規則，`global_mapping` 套用全域標籤對應，`exact_match` 表示模型類別或文字命中可用類別，`suggested_custom_category` 表示建議建立自訂類別。 |
+| `type`、`mappedType` | Worker 對應後的收支類型。 |
+| `categoryName`、`customCategoryName`、`mappedCategoryName` | 當 `mappingSource` 為 `suggested_custom_category` 時，`categoryName` 為 `"__CUSTOM__"`，`customCategoryName` 與 `mappedCategoryName` 均為建議名稱。其餘情況下，`categoryName` 與 `mappedCategoryName` 均為可用類別名稱，`customCategoryName` 為 `null`。 |
+| `dateSource` | `relative_date` 表示相對日期，`explicit_date` 表示明確日期，`default_today` 表示使用臺北當日。 |
+| `transactionDate`、`suggestedTransactionDate` | 解析所得的帳目日期，格式為 `YYYY-MM-DD`。 |
 
 ## 6. 批次新增帳目
 
@@ -212,7 +221,7 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
 ]
 ```
 
-## 8. 歷史明細與收支趨勢
+## 8. 歷史明細
 
 ### `GET /api/transactions/history`
 
@@ -221,8 +230,7 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
 查詢參數
 
 - `type`：`EXPENSE` 或 `INCOME`，預設為 `EXPENSE`。
-- `startDate`：`YYYY-MM-DD`。
-- `endDate`：`YYYY-MM-DD`。
+- `startDate` 與 `endDate` 均為必填，格式為 `YYYY-MM-DD`。任一缺漏或空白時回傳 `400`。
 - `page`：選填整數，省略或小於 0 時取 0。
 - `size`：選填整數。省略或小於等於 0 時取 `10`，最大 `20`。
 
@@ -246,12 +254,6 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
   "hasNext": false
 }
 ```
-
-### `GET /api/transactions/history-trend`
-
-以 `type`、`startDate`、`endDate` 查詢單一收支類型的趨勢，參數格式與歷史明細相同。起訖日在同月時按日彙總，跨月時按月彙總，只列有帳目的日期或月份。
-
-回傳陣列按時間升序排列。每筆包含 `label`（`YYYY-MM-DD` 或 `YYYY-MM`）、`amount`（當期合計）與 `cumulativeAmount`（區間累計）。
 
 ## 9. 類別摘要
 
@@ -280,7 +282,7 @@ Worker 建立 Supabase 用戶端後回傳服務狀態，未設定連線參數時
 
 列出某一年每月淨現金流與累積現金流。
 
-`year` 為選填整數。省略時取 UTC 當年。月份範圍與補零方式見[年度現金流趨勢](01-product-spec.md#95-年度現金流趨勢)。
+`year` 為選填整數。省略或留空時以 `Asia/Taipei` 的當年為準。月份範圍與補零方式見[年度現金流趨勢](01-product-spec.md#85-年度現金流趨勢)。
 
 回應範例
 

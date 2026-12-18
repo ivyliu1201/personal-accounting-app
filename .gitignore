@@ -5,9 +5,7 @@ frontend/.env*
 # Frontend
 frontend/node_modules/
 frontend/dist/
-frontend/.tmp-test/
 frontend/*.tsbuildinfo
-frontend/vite-dev.*
 
 # Cloudflare Worker
 .wrangler/

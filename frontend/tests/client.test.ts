@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   apiFetch,
+  getErrorMessage,
   getQuickAddParseErrorMessage,
   readJsonErrorMessage,
   resolveApiInput
@@ -8,7 +9,7 @@ import {
 
 const { getIdToken } = vi.hoisted(() => ({ getIdToken: vi.fn() }));
 vi.mock('../src/firebase', () => ({ firebaseAuth: { currentUser: { getIdToken } } }));
-vi.mock('../src/apiConfig', () => ({ resolveConfiguredApiBaseUrl: () => 'https://api.example.test' }));
+vi.mock('../src/api/config', () => ({ resolveConfiguredApiBaseUrl: () => 'https://api.example.test' }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -46,6 +47,17 @@ test('取得 token 失敗時傳遞錯誤並停止請求', async () => {
 
   await expect(apiFetch('/api/items')).rejects.toBe(error);
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test('收到 4xx 時顯示操作提示', async () => {
+  const response = Response.json({ message: 'Invalid amount' }, { status: 400 });
+  await expect(getErrorMessage(response, '請確認欄位內容')).resolves.toBe('請確認欄位內容');
+});
+
+test('收到 500 時顯示固定提示並略過伺服器回應本文', async () => {
+  const response = Response.json({ message: 'Batch create failed' }, { status: 500 });
+  await expect(getErrorMessage(response, '新增失敗')).resolves.toBe('伺服器暫時無法處理，請稍後再試');
+  expect(response.bodyUsed).toBe(false);
 });
 
 test('錯誤內容無法解析為 JSON 時回傳預設訊息', async () => {

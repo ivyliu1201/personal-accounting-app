@@ -20,7 +20,7 @@
 [正式網站](https://personal-accounting-frontend.pages.dev/) 使用 Google 登入；每位使用者的帳目與自訂類別都會依登入帳號隔離。本專案不提供測試帳號。
 
 <p align="center">
-  <img src="./個人記帳的瀏覽圖.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
+  <img src="./docs/images/history-page.png" alt="個人記帳系統的歷史明細、類別圓餅圖與現金流趨勢畫面">
 </p>
 
 歷史查看頁可檢視明細、類別圓餅圖與年度現金流趨勢。
@@ -51,35 +51,21 @@
 
 ## 快速開始
 
-前置需求：Node.js、npm、Firebase 專案與 Supabase 專案。請依 [`.env.example`](./.env.example) 建立本機 `.env`；詳細環境變數與本機開發說明請參考 [`docs/05-development.md`](./docs/05-development.md)。
+依 [`.env.example`](./.env.example) 在專案根目錄建立 `.env`。環境設定與 AI 分類服務啟動方式見[本機開發](./docs/05-development.md)。
 
-啟用 AI 快速新增時，請另用 Python 3.13 [啟動分類服務](./docs/08-classifier.md#6-本機啟動)，並在 Worker 與分類服務設定相同的 `AI_CATEGORY_SERVICE_TOKEN`。
-
-安裝依賴：
-
-```powershell
-cd frontend
-npm install
-cd ../worker
-npm install
-```
-
-啟動 Worker：
+從專案根目錄開啟兩個終端機，分別啟動 Worker 與前端。
 
 ```powershell
 cd worker
+npm ci
 npm run dev:local
 ```
 
-啟動前端：
-
 ```powershell
 cd frontend
-$env:VITE_API_PROXY_TARGET='http://localhost:8787'
+npm ci
 npm run dev -- --host localhost
 ```
-
-前端預設開啟於 `http://localhost:5173`；Firebase 本機登入應使用 `localhost`。
 
 ## 系統架構
 
@@ -113,28 +99,12 @@ AI 快速新增由 Worker 呼叫 AI 分類服務解析文字；帳目新增成�
 frontend/   Vue 3 前端應用
 worker/     Cloudflare Worker API
 classifier/ AI 分類服務（FastAPI、scikit-learn）
-scripts/    本機啟動與檢查腳本
 docs/       產品、架構、API、測試與部署文件
 ```
 
 ## 測試
 
-```powershell
-cd frontend
-npm run build
-npm test
-
-cd ../worker
-npm run typecheck
-npm test
-
-cd ../classifier
-pip install -r requirements-dev.txt
-python -m unittest
-python evaluate.py
-```
-
-完整測試策略與 smoke test 說明請參考 [`docs/06-testing.md`](./docs/06-testing.md)。
+各服務的檢查指令、測試範圍與人工驗證步驟見[測試說明](./docs/06-testing.md)。
 
 ## 專案文件
 
@@ -150,4 +120,4 @@ python evaluate.py
 
 ## MVP 範圍
 
-目前聚焦個人記帳 MVP。預算管理、週期性帳目、匯入匯出、多幣別、共享帳本、OCR、AI 分析、通知與手機 App 均不在目前範圍內；AI 快速新增僅用於協助建立帳目，並非 AI 分析建議。
+本專案聚焦個人收支記錄與統計，範圍外功能見[產品規格第 13 節](./docs/01-product-spec.md#13-範圍外功能)。

@@ -13,7 +13,6 @@ import {
   deleteTransaction,
   listAnnualCashFlowTrend,
   listCategorySummaries,
-  listHistoryTrend,
   listHistoryTransactions,
   listRecentTransactions,
   parseHistoryPage,
@@ -236,25 +235,6 @@ export default {
           return jsonResponse<ErrorResponse>({ message: error.message }, error.status, corsOrigin);
         }
         return jsonResponse<ErrorResponse>({ message: 'Category summary loading failed' }, 500, corsOrigin);
-      }
-    }
-
-    if (request.method === 'GET' && url.pathname === '/api/transactions/history-trend') {
-      try {
-        const type = parseTransactionType(url.searchParams);
-        const startDate = parseRequiredDate(url.searchParams, 'startDate');
-        const endDate = parseRequiredDate(url.searchParams, 'endDate');
-        const user = await authenticateFirebaseRequest(request, env);
-        const trend = await listHistoryTrend(supabase, user, type, startDate, endDate);
-        return jsonResponse(trend, 200, corsOrigin);
-      } catch (error) {
-        if (error instanceof RangeError) {
-          return jsonResponse<ErrorResponse>({ message: error.message }, 400, corsOrigin);
-        }
-        if (error instanceof AuthError) {
-          return jsonResponse<ErrorResponse>({ message: error.message }, error.status, corsOrigin);
-        }
-        return jsonResponse<ErrorResponse>({ message: 'History trend loading failed' }, 500, corsOrigin);
       }
     }
 
